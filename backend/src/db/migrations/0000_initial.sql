@@ -1,0 +1,219 @@
+CREATE TABLE `families` (
+  `id` text PRIMARY KEY NOT NULL,
+  `name` text NOT NULL,
+  `invite_code_digest` text NOT NULL,
+  `timezone` text DEFAULT 'Asia/Shanghai' NOT NULL,
+  `version` integer DEFAULT 1 NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE UNIQUE INDEX `families_invite_code_digest_uq` ON `families` (`invite_code_digest`);
+
+CREATE TABLE `members` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `nickname` text NOT NULL,
+  `role` text NOT NULL CHECK (`role` IN ('ADMIN', 'DINER')),
+  `preferences_json` text DEFAULT '{}' NOT NULL,
+  `notification_settings_json` text DEFAULT '{}' NOT NULL,
+  `active` integer DEFAULT 1 NOT NULL CHECK (`active` IN (0, 1)),
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE INDEX `members_family_idx` ON `members` (`family_id`);
+CREATE UNIQUE INDEX `members_active_admin_uq` ON `members` (`family_id`) WHERE `active` = 1 AND `role` = 'ADMIN';
+CREATE UNIQUE INDEX `members_active_diner_uq` ON `members` (`family_id`) WHERE `active` = 1 AND `role` = 'DINER';
+
+CREATE TABLE `sessions` (
+  `id` text PRIMARY KEY NOT NULL,
+  `member_id` text NOT NULL REFERENCES `members`(`id`),
+  `token_digest` text NOT NULL,
+  `expires_at` text NOT NULL,
+  `absolute_expires_at` text NOT NULL,
+  `last_seen_at` text NOT NULL,
+  `revoked_at` text,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE UNIQUE INDEX `sessions_token_digest_uq` ON `sessions` (`token_digest`);
+CREATE INDEX `sessions_member_idx` ON `sessions` (`member_id`);
+
+CREATE TABLE `meal_settings` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `meal_type` text NOT NULL CHECK (`meal_type` IN ('breakfast', 'lunch', 'dinner')),
+  `cutoff_time` text NOT NULL,
+  `reminder_times_json` text DEFAULT '[]' NOT NULL,
+  `version` integer DEFAULT 1 NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  UNIQUE(`family_id`, `meal_type`)
+);
+
+CREATE TABLE `dishes` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `name` text NOT NULL,
+  `image_url` text,
+  `description` text DEFAULT '' NOT NULL,
+  `ingredients_json` text DEFAULT '[]' NOT NULL,
+  `taste_tags_json` text DEFAULT '[]' NOT NULL,
+  `nutrition_tags_json` text DEFAULT '[]' NOT NULL,
+  `applicable_meals_json` text NOT NULL,
+  `default_serving` integer DEFAULT 1 NOT NULL CHECK (`default_serving` IN (1, 2)),
+  `serving_note` text DEFAULT '' NOT NULL,
+  `options_json` text DEFAULT '[]' NOT NULL,
+  `prep_minutes` integer,
+  `display_order` integer DEFAULT 0 NOT NULL,
+  `recommended` integer DEFAULT 0 NOT NULL CHECK (`recommended` IN (0, 1)),
+  `status` text DEFAULT 'ACTIVE' NOT NULL CHECK (`status` IN ('ACTIVE', 'INACTIVE')),
+  `admin_note` text DEFAULT '' NOT NULL,
+  `version` integer DEFAULT 1 NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE INDEX `dishes_family_status_idx` ON `dishes` (`family_id`, `status`);
+CREATE INDEX `dishes_family_order_idx` ON `dishes` (`family_id`, `display_order`);
+
+CREATE TABLE `dish_types` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `name` text NOT NULL,
+  `display_order` integer DEFAULT 0 NOT NULL,
+  `status` text DEFAULT 'ACTIVE' NOT NULL CHECK (`status` IN ('ACTIVE', 'INACTIVE')),
+  `version` integer DEFAULT 1 NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE INDEX `dish_types_family_status_idx` ON `dish_types` (`family_id`, `status`);
+CREATE UNIQUE INDEX `dish_types_family_name_uq` ON `dish_types` (`family_id`, `name` COLLATE NOCASE);
+
+CREATE TABLE `dish_type_assignments` (
+  `dish_id` text NOT NULL REFERENCES `dishes`(`id`),
+  `dish_type_id` text NOT NULL REFERENCES `dish_types`(`id`),
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  PRIMARY KEY(`dish_id`, `dish_type_id`)
+);
+CREATE INDEX `dish_type_assignments_type_dish_idx` ON `dish_type_assignments` (`dish_type_id`, `dish_id`);
+CREATE INDEX `dish_type_assignments_dish_type_idx` ON `dish_type_assignments` (`dish_id`, `dish_type_id`);
+
+CREATE TABLE `uploads` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `relative_path` text NOT NULL,
+  `mime_type` text NOT NULL,
+  `size_bytes` integer NOT NULL,
+  `width` integer NOT NULL,
+  `height` integer NOT NULL,
+  `referenced` integer DEFAULT 0 NOT NULL CHECK (`referenced` IN (0, 1)),
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE UNIQUE INDEX `uploads_relative_path_uq` ON `uploads` (`relative_path`);
+CREATE INDEX `uploads_cleanup_idx` ON `uploads` (`referenced`, `created_at`);
+
+CREATE TABLE `orders` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `member_id` text NOT NULL REFERENCES `members`(`id`),
+  `order_date` text NOT NULL,
+  `meal_type` text NOT NULL CHECK (`meal_type` IN ('breakfast', 'lunch', 'dinner')),
+  `status` text NOT NULL CHECK (`status` IN ('SUBMITTED', 'SERVED', 'COMPLETED', 'CANCELLED', 'CHANGE_REQUIRED')),
+  `note` text DEFAULT '' NOT NULL,
+  `expected_at` text,
+  `version` integer DEFAULT 1 NOT NULL,
+  `submitted_at` text NOT NULL,
+  `completed_at` text,
+  `cancelled_at` text,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  UNIQUE(`family_id`, `order_date`, `meal_type`)
+);
+CREATE INDEX `orders_family_date_idx` ON `orders` (`family_id`, `order_date`);
+CREATE INDEX `orders_family_status_idx` ON `orders` (`family_id`, `status`);
+
+CREATE TABLE `order_items` (
+  `id` text PRIMARY KEY NOT NULL,
+  `order_id` text NOT NULL REFERENCES `orders`(`id`),
+  `dish_id` text REFERENCES `dishes`(`id`),
+  `quantity` integer NOT NULL,
+  `serving` integer NOT NULL,
+  `selected_options_json` text DEFAULT '[]' NOT NULL,
+  `snapshot_json` text NOT NULL,
+  `display_order` integer DEFAULT 0 NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE INDEX `order_items_order_idx` ON `order_items` (`order_id`);
+
+CREATE TABLE `order_status_logs` (
+  `id` text PRIMARY KEY NOT NULL,
+  `order_id` text NOT NULL REFERENCES `orders`(`id`),
+  `actor_member_id` text NOT NULL REFERENCES `members`(`id`),
+  `from_status` text,
+  `to_status` text NOT NULL,
+  `reason` text DEFAULT '' NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE INDEX `order_status_logs_order_created_idx` ON `order_status_logs` (`order_id`, `created_at`);
+
+CREATE TABLE `meal_reviews` (
+  `id` text PRIMARY KEY NOT NULL,
+  `order_id` text NOT NULL REFERENCES `orders`(`id`),
+  `member_id` text NOT NULL REFERENCES `members`(`id`),
+  `taste_score` integer NOT NULL CHECK (`taste_score` BETWEEN 1 AND 5),
+  `satiety` text NOT NULL CHECK (`satiety` IN ('INSUFFICIENT', 'JUST_RIGHT', 'TOO_FULL')),
+  `eat_again` integer NOT NULL CHECK (`eat_again` IN (0, 1)),
+  `comment` text DEFAULT '' NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  UNIQUE(`order_id`)
+);
+CREATE INDEX `meal_reviews_member_idx` ON `meal_reviews` (`member_id`);
+
+CREATE TABLE `notifications` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `recipient_member_id` text NOT NULL REFERENCES `members`(`id`),
+  `type` text NOT NULL,
+  `title` text NOT NULL,
+  `body` text NOT NULL,
+  `entity_type` text,
+  `entity_id` text,
+  `dedupe_key` text NOT NULL,
+  `read_at` text,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE UNIQUE INDEX `notifications_dedupe_uq` ON `notifications` (`dedupe_key`);
+CREATE INDEX `notifications_recipient_read_idx` ON `notifications` (`recipient_member_id`, `read_at`);
+
+CREATE TABLE `idempotency_keys` (
+  `id` text PRIMARY KEY NOT NULL,
+  `member_id` text NOT NULL REFERENCES `members`(`id`),
+  `key` text NOT NULL,
+  `request_hash` text NOT NULL,
+  `response_status` integer NOT NULL,
+  `response_json` text NOT NULL,
+  `expires_at` text NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  UNIQUE(`member_id`, `key`)
+);
+CREATE INDEX `idempotency_expiry_idx` ON `idempotency_keys` (`expires_at`);
+
+CREATE TABLE `audit_logs` (
+  `id` text PRIMARY KEY NOT NULL,
+  `family_id` text NOT NULL REFERENCES `families`(`id`),
+  `actor_member_id` text NOT NULL REFERENCES `members`(`id`),
+  `action` text NOT NULL,
+  `entity_type` text NOT NULL,
+  `entity_id` text NOT NULL,
+  `summary_json` text DEFAULT '{}' NOT NULL,
+  `request_id` text NOT NULL,
+  `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+  `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+);
+CREATE INDEX `audit_logs_family_created_idx` ON `audit_logs` (`family_id`, `created_at`);
+CREATE INDEX `audit_logs_entity_idx` ON `audit_logs` (`entity_type`, `entity_id`);

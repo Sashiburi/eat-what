@@ -1,0 +1,1194 @@
+<div id="eat-what-ui-ux">
+  <style>
+    /* Tokens follow frontend/H5-UI-UX-Design.md §2. Light values are the spec
+       values verbatim; dark values are derived to hold the same >=4.5:1 text
+       contrast. --ew-primary-ink is a derived deeper brand shade: the spec
+       brand-primary on brand-soft is only 4.16:1, so it cannot carry text. */
+    #eat-what-ui-ux {
+      --ew-page: light-dark(#f7f7f5, #161917);
+      --ew-surface: light-dark(#ffffff, #21251f);
+      --ew-surface-soft: light-dark(#f1f2ee, #2b2f2b);
+      --ew-text: light-dark(#202521, #f1f4f1);
+      --ew-muted: light-dark(#56605a, #b3bcb5);
+      --ew-border: light-dark(#dde3dd, #3a413b);
+      --ew-primary: light-dark(#b94f3c, #ef7e66);
+      --ew-primary-hover: light-dark(#a3452f, #f59079);
+      --ew-primary-soft: light-dark(#f9e8e4, #43261f);
+      --ew-primary-ink: light-dark(#8f2d1c, #ffc7ba);
+      --ew-on-primary: light-dark(#ffffff, #21100c);
+      --ew-success: light-dark(#2f7650, #7fcda2);
+      --ew-serving: light-dark(#a86619, #eab765);
+      /* Declared for spec parity; no destructive action exists in this prototype yet. */
+      --ew-danger: light-dark(#b93832, #f0817c);
+      --ew-shadow: light-dark(rgba(29, 41, 33, 0.1), rgba(0, 0, 0, 0.32));
+      --ew-radius: 8px;
+      --ew-radius-inner: 4px;
+      --ew-radius-pill: 999px;
+      --ew-duration: 160ms;
+      --ew-ease: ease;
+      --ew-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      width: 100%;
+      color-scheme: light dark;
+      color: var(--ew-text);
+      font-family: var(--ew-font);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    #eat-what-ui-ux * { box-sizing: border-box; }
+    #eat-what-ui-ux button,
+    #eat-what-ui-ux input,
+    #eat-what-ui-ux textarea { font: inherit; color: inherit; }
+    #eat-what-ui-ux button { cursor: pointer; }
+    #eat-what-ui-ux button:disabled { cursor: not-allowed; opacity: 0.45; }
+    #eat-what-ui-ux strong { font-weight: 600; }
+
+    /* Spec §2: numerals are tabular so times and counts do not shift. */
+    #eat-what-ui-ux { font-variant-numeric: tabular-nums; }
+
+    /* Spec §6: 2px brand focus ring on every operable control. */
+    #eat-what-ui-ux :focus-visible {
+      outline: 2px solid var(--ew-primary);
+      outline-offset: 2px;
+      border-radius: var(--ew-radius-inner);
+    }
+
+    /* Spec §2: icons are 20px in navigation, 18px elsewhere. */
+    #eat-what-ui-ux svg { flex: none; width: 18px; height: 18px; }
+
+    /* Spec §5: functional transitions only, 100-200ms, colour and opacity so
+       nothing reflows. Spec §6: dropped entirely under reduced motion. */
+    #eat-what-ui-ux button,
+    #eat-what-ui-ux .ew-input,
+    #eat-what-ui-ux .ew-review-text,
+    #eat-what-ui-ux .ew-dish-row,
+    #eat-what-ui-ux .ew-admin-row {
+      transition: color var(--ew-duration) var(--ew-ease),
+        background-color var(--ew-duration) var(--ew-ease),
+        border-color var(--ew-duration) var(--ew-ease),
+        opacity var(--ew-duration) var(--ew-ease);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #eat-what-ui-ux *,
+      #eat-what-ui-ux *::before,
+      #eat-what-ui-ux *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    #eat-what-ui-ux .ew-showcase-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--ew-border);
+    }
+
+    #eat-what-ui-ux .ew-mode-tabs,
+    #eat-what-ui-ux .ew-screen-tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    #eat-what-ui-ux .ew-mode-tab,
+    #eat-what-ui-ux .ew-screen-tab {
+      min-height: 44px;
+      padding: 0 12px;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-weight: 500;
+    }
+
+    #eat-what-ui-ux .ew-mode-tab:hover,
+    #eat-what-ui-ux .ew-screen-tab:hover { color: var(--ew-text); }
+
+    #eat-what-ui-ux .ew-mode-tab[aria-selected="true"],
+    #eat-what-ui-ux .ew-screen-tab[aria-selected="true"] {
+      color: var(--ew-primary);
+      border-bottom-color: var(--ew-primary);
+    }
+
+    #eat-what-ui-ux .ew-stage {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    #eat-what-ui-ux .ew-phone {
+      width: min(390px, 100%);
+      overflow: hidden;
+      color: var(--ew-text);
+      background: var(--ew-surface);
+      border: 8px solid light-dark(#2f3430, #080908);
+      border-radius: 24px;
+      /* Single soft shadow: spec §2 allows it on floating showcase surfaces only. */
+      box-shadow: 0 16px 40px var(--ew-shadow);
+    }
+
+    #eat-what-ui-ux .ew-phone-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 16px 4px;
+      color: var(--ew-muted);
+      font-size: 12px;
+    }
+
+    #eat-what-ui-ux .ew-phone-status svg { width: 14px; height: 14px; }
+
+    #eat-what-ui-ux .ew-phone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 56px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--ew-border);
+    }
+
+    #eat-what-ui-ux .ew-brand { font-size: 16px; font-weight: 600; }
+    #eat-what-ui-ux .ew-header-note { color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-avatar {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      border-radius: 50%;
+      font-weight: 600;
+    }
+
+    #eat-what-ui-ux .ew-phone-content {
+      min-height: 540px;
+      padding: 16px 12px 24px;
+      background: var(--ew-page);
+    }
+
+    #eat-what-ui-ux .ew-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    #eat-what-ui-ux .ew-title-row h2,
+    #eat-what-ui-ux .ew-admin-main h2,
+    #eat-what-ui-ux .ew-flow-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    #eat-what-ui-ux .ew-subtitle { margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-date-label { color: var(--ew-muted); white-space: nowrap; }
+
+    #eat-what-ui-ux .ew-meal-list { display: grid; gap: 12px; }
+    #eat-what-ui-ux .ew-meal-block {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 88px;
+      padding: 12px;
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+    }
+
+    #eat-what-ui-ux .ew-meal-icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      border-radius: var(--ew-radius);
+    }
+
+    #eat-what-ui-ux .ew-meal-icon svg { width: 20px; height: 20px; }
+    #eat-what-ui-ux .ew-meal-name { font-weight: 500; }
+    #eat-what-ui-ux .ew-meal-dish { margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
+
+    /* Outlined rather than tinted: the spec serving token on a matching tint is
+       only 3.36:1, while each token on surface clears 4.5:1 (spec §6). Every
+       pill also carries text, so colour stays supporting information (spec §2). */
+    #eat-what-ui-ux .ew-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      background: var(--ew-surface);
+      border: 1px solid currentcolor;
+      border-radius: var(--ew-radius-pill);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    #eat-what-ui-ux .ew-status svg { width: 14px; height: 14px; }
+    #eat-what-ui-ux .ew-status-green { color: var(--ew-success); }
+    #eat-what-ui-ux .ew-status-amber { color: var(--ew-serving); }
+    #eat-what-ui-ux .ew-status-primary { color: var(--ew-primary-ink); }
+
+    #eat-what-ui-ux .ew-action,
+    #eat-what-ui-ux .ew-action-secondary,
+    #eat-what-ui-ux .ew-icon-action {
+      min-height: 44px;
+      border-radius: var(--ew-radius);
+      font-weight: 500;
+    }
+
+    #eat-what-ui-ux .ew-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      color: var(--ew-on-primary);
+      background: var(--ew-primary);
+      border: 1px solid var(--ew-primary);
+    }
+
+    #eat-what-ui-ux .ew-action:hover:not(:disabled) {
+      background: var(--ew-primary-hover);
+      border-color: var(--ew-primary-hover);
+    }
+
+    #eat-what-ui-ux .ew-action-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      color: var(--ew-text);
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+    }
+
+    #eat-what-ui-ux .ew-action-secondary:hover:not(:disabled) {
+      background: var(--ew-surface-soft);
+      border-color: var(--ew-muted);
+    }
+
+    #eat-what-ui-ux .ew-icon-action {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      padding: 0;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 0;
+    }
+
+    #eat-what-ui-ux .ew-icon-action:hover { color: var(--ew-text); background: var(--ew-surface-soft); }
+
+    #eat-what-ui-ux .ew-phone-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      /* Spec §6: fixed bars reserve the bottom safe area. */
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--ew-surface);
+      border-top: 1px solid var(--ew-border);
+    }
+
+    #eat-what-ui-ux .ew-nav-item {
+      display: grid;
+      place-items: center;
+      gap: 4px;
+      min-height: 60px;
+      padding: 8px 4px;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 0;
+      font-size: 12px;
+    }
+
+    #eat-what-ui-ux .ew-nav-item svg { width: 20px; height: 20px; }
+    #eat-what-ui-ux .ew-nav-item:hover { color: var(--ew-text); }
+    #eat-what-ui-ux .ew-nav-item[aria-current="page"] { color: var(--ew-primary); font-weight: 500; }
+
+    #eat-what-ui-ux .ew-date-strip,
+    #eat-what-ui-ux .ew-meal-switch {
+      display: grid;
+      gap: 4px;
+      padding: 4px;
+      background: var(--ew-surface-soft);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-date-strip { grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
+    #eat-what-ui-ux .ew-meal-switch { grid-template-columns: repeat(3, 1fr); margin-bottom: 16px; }
+
+    #eat-what-ui-ux .ew-date-choice,
+    #eat-what-ui-ux .ew-meal-choice {
+      min-height: 44px;
+      padding: 4px;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      /* 8px track minus 4px padding keeps the inner corner optically concentric. */
+      border-radius: var(--ew-radius-inner);
+    }
+    #eat-what-ui-ux .ew-date-choice:hover,
+    #eat-what-ui-ux .ew-meal-choice:hover { color: var(--ew-text); }
+    /* Border instead of a shadow: spec §2 keeps controls shadowless. */
+    #eat-what-ui-ux .ew-date-choice[aria-pressed="true"],
+    #eat-what-ui-ux .ew-meal-choice[aria-pressed="true"] {
+      color: var(--ew-text);
+      background: var(--ew-surface);
+      border-color: var(--ew-border);
+      font-weight: 500;
+    }
+    #eat-what-ui-ux .ew-date-week { display: block; font-size: 12px; }
+    #eat-what-ui-ux .ew-date-day { display: block; font-weight: 500; }
+
+    /* Spec §4.2: 84px rail, right column min-width 0 so nothing scrolls sideways. */
+    #eat-what-ui-ux .ew-menu-layout {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr);
+      gap: 8px;
+      align-items: start;
+    }
+    #eat-what-ui-ux .ew-type-nav {
+      display: grid;
+      gap: 4px;
+      position: sticky;
+      top: 0;
+    }
+    #eat-what-ui-ux .ew-type-button {
+      min-height: 44px;
+      padding: 4px;
+      overflow: hidden;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 0;
+      border-radius: var(--ew-radius);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #eat-what-ui-ux .ew-type-button:hover { color: var(--ew-text); background: var(--ew-surface-soft); }
+    #eat-what-ui-ux .ew-type-button[aria-pressed="true"] {
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      font-weight: 500;
+    }
+
+    #eat-what-ui-ux .ew-dish-list {
+      overflow: hidden;
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-dish-row {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 12px;
+      min-height: 88px;
+      padding: 12px;
+      border-bottom: 1px solid var(--ew-border);
+    }
+    #eat-what-ui-ux .ew-dish-row:last-child { border-bottom: 0; }
+    #eat-what-ui-ux .ew-dish-row:hover { background: var(--ew-surface-soft); }
+    #eat-what-ui-ux .ew-dish-art {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 56px;
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-dish-art svg { width: 24px; height: 24px; }
+    /* Spec §5: dish names may wrap to two lines rather than truncate. */
+    #eat-what-ui-ux .ew-dish-name { font-weight: 500; overflow-wrap: anywhere; }
+    #eat-what-ui-ux .ew-dish-meta { margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-dish-tags { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+    #eat-what-ui-ux .ew-mini-tag { color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-select-dish {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 1px solid var(--ew-border);
+      border-radius: 50%;
+    }
+    #eat-what-ui-ux .ew-select-dish:hover { color: var(--ew-primary); border-color: var(--ew-primary); }
+    #eat-what-ui-ux .ew-select-dish[aria-pressed="true"] {
+      color: var(--ew-on-primary);
+      background: var(--ew-primary);
+      border-color: var(--ew-primary);
+    }
+    #eat-what-ui-ux .ew-select-dish[aria-pressed="true"]:hover {
+      background: var(--ew-primary-hover);
+      border-color: var(--ew-primary-hover);
+    }
+
+    #eat-what-ui-ux .ew-sticky-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ew-border);
+    }
+    #eat-what-ui-ux .ew-summary-value { font-weight: 500; }
+    #eat-what-ui-ux .ew-summary-note { margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
+
+    #eat-what-ui-ux .ew-order-box {
+      padding: 16px;
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-order-number { color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-order-heading { margin: 4px 0 12px; font-size: 16px; font-weight: 600; }
+    #eat-what-ui-ux .ew-order-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid var(--ew-border);
+    }
+    #eat-what-ui-ux .ew-order-line span:last-child { color: var(--ew-muted); }
+
+    #eat-what-ui-ux .ew-timeline { display: grid; gap: 0; margin: 16px 4px 8px; }
+    #eat-what-ui-ux .ew-timeline-step {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 8px;
+      min-height: 64px;
+    }
+    #eat-what-ui-ux .ew-timeline-mark {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      margin-top: 4px;
+      background: var(--ew-surface);
+      border: 2px solid var(--ew-border);
+      border-radius: 50%;
+    }
+    #eat-what-ui-ux .ew-timeline-step:not(:last-child) .ew-timeline-mark::after {
+      position: absolute;
+      top: 14px;
+      left: 4px;
+      width: 2px;
+      height: 46px;
+      background: var(--ew-border);
+      content: "";
+    }
+    #eat-what-ui-ux .ew-timeline-step.ew-done .ew-timeline-mark { background: var(--ew-success); border-color: var(--ew-success); }
+    #eat-what-ui-ux .ew-timeline-step.ew-active .ew-timeline-mark { background: var(--ew-primary); border-color: var(--ew-primary); }
+    #eat-what-ui-ux .ew-timeline-name { font-weight: 500; }
+    #eat-what-ui-ux .ew-timeline-time { margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
+
+    #eat-what-ui-ux .ew-review-section { margin-bottom: 16px; }
+    #eat-what-ui-ux .ew-field-label { display: block; margin-bottom: 8px; font-weight: 500; }
+    #eat-what-ui-ux .ew-stars { display: flex; gap: 4px; }
+    #eat-what-ui-ux .ew-star {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 0;
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-star svg { width: 24px; height: 24px; }
+    #eat-what-ui-ux .ew-star:hover { color: var(--ew-serving); background: var(--ew-surface-soft); }
+    /* Filled glyph carries the score; aria-pressed carries it for assistive tech. */
+    #eat-what-ui-ux .ew-star[aria-pressed="true"] { color: var(--ew-serving); }
+    #eat-what-ui-ux .ew-star[aria-pressed="true"] svg { fill: currentcolor; }
+    #eat-what-ui-ux .ew-choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    #eat-what-ui-ux .ew-choice-button {
+      min-height: 44px;
+      padding: 0 8px;
+      color: var(--ew-muted);
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-choice-button:hover { color: var(--ew-text); border-color: var(--ew-muted); }
+    #eat-what-ui-ux .ew-choice-button[aria-pressed="true"] {
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      border-color: var(--ew-primary);
+      font-weight: 500;
+    }
+    #eat-what-ui-ux .ew-review-text {
+      width: 100%;
+      min-height: 88px;
+      padding: 12px;
+      color: var(--ew-text);
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+      /* Spec §2: input text stays 16px so iOS does not auto-zoom. */
+      font-size: 16px;
+      resize: vertical;
+    }
+    #eat-what-ui-ux .ew-review-text:focus { border-color: var(--ew-primary); }
+
+    #eat-what-ui-ux .ew-admin-window {
+      width: min(980px, 100%);
+      overflow: hidden;
+      color: var(--ew-text);
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+      box-shadow: 0 16px 40px var(--ew-shadow);
+    }
+    #eat-what-ui-ux .ew-admin-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 60px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--ew-border);
+    }
+    #eat-what-ui-ux .ew-admin-shell { display: grid; grid-template-columns: 176px minmax(0, 1fr); min-height: 560px; }
+    #eat-what-ui-ux .ew-admin-side {
+      padding: 12px 8px;
+      background: var(--ew-surface-soft);
+      border-right: 1px solid var(--ew-border);
+    }
+    #eat-what-ui-ux .ew-admin-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      color: var(--ew-muted);
+      background: transparent;
+      border: 0;
+      border-radius: var(--ew-radius);
+      text-align: left;
+    }
+    #eat-what-ui-ux .ew-admin-nav:hover { color: var(--ew-text); background: var(--ew-surface); }
+    #eat-what-ui-ux .ew-admin-nav[aria-current="page"] {
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      font-weight: 500;
+    }
+    #eat-what-ui-ux .ew-admin-main { min-width: 0; padding: 20px; background: var(--ew-page); }
+    #eat-what-ui-ux .ew-admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    #eat-what-ui-ux .ew-admin-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    #eat-what-ui-ux .ew-kpi {
+      padding: 16px;
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-kpi-label { color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-kpi-value { margin-top: 4px; font-size: 24px; font-weight: 600; }
+    #eat-what-ui-ux .ew-admin-list { background: var(--ew-surface); border-top: 1px solid var(--ew-border); }
+    #eat-what-ui-ux .ew-admin-row {
+      display: grid;
+      grid-template-columns: 88px minmax(120px, 1fr) 120px 112px;
+      align-items: center;
+      gap: 12px;
+      min-height: 60px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--ew-border);
+    }
+    #eat-what-ui-ux .ew-admin-row-head { min-height: 40px; color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-admin-row:not(.ew-admin-row-head):hover { background: var(--ew-surface-soft); }
+    #eat-what-ui-ux .ew-row-action {
+      min-height: 44px;
+      padding: 0 8px;
+      color: var(--ew-primary);
+      background: transparent;
+      border: 0;
+      border-radius: var(--ew-radius);
+      font-weight: 500;
+    }
+    #eat-what-ui-ux .ew-row-action:hover { color: var(--ew-primary-ink); background: var(--ew-primary-soft); }
+    #eat-what-ui-ux .ew-menu-editor { display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 16px; }
+    #eat-what-ui-ux .ew-editor-dates { display: grid; gap: 4px; align-content: start; }
+    #eat-what-ui-ux .ew-editor-date {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 12px;
+      color: var(--ew-muted);
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-editor-date:hover { color: var(--ew-text); border-color: var(--ew-muted); }
+    #eat-what-ui-ux .ew-editor-date[aria-pressed="true"] {
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      border-color: var(--ew-primary);
+      font-weight: 500;
+    }
+    #eat-what-ui-ux .ew-editor-panel { background: var(--ew-surface); border: 1px solid var(--ew-border); border-radius: var(--ew-radius); }
+    #eat-what-ui-ux .ew-editor-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid var(--ew-border); }
+    #eat-what-ui-ux .ew-editor-dish { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px; border-bottom: 1px solid var(--ew-border); }
+    #eat-what-ui-ux .ew-editor-dish:last-child { border-bottom: 0; }
+    #eat-what-ui-ux .ew-drag-icon { color: var(--ew-muted); }
+
+    #eat-what-ui-ux .ew-setting-row { display: grid; grid-template-columns: minmax(128px, 1fr) minmax(180px, 2fr); align-items: center; gap: 16px; min-height: 68px; border-bottom: 1px solid var(--ew-border); }
+    #eat-what-ui-ux .ew-setting-row:last-child { border-bottom: 0; }
+    #eat-what-ui-ux .ew-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      color: var(--ew-text);
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+      /* Spec §2: input text stays 16px so iOS does not auto-zoom. */
+      font-size: 16px;
+    }
+    #eat-what-ui-ux .ew-input:hover { border-color: var(--ew-muted); }
+    #eat-what-ui-ux .ew-input:focus { border-color: var(--ew-primary); }
+
+    #eat-what-ui-ux .ew-flow {
+      width: min(980px, 100%);
+      padding: 20px;
+      color: var(--ew-text);
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+      box-shadow: 0 16px 40px var(--ew-shadow);
+    }
+    #eat-what-ui-ux .ew-flow-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 16px; }
+    #eat-what-ui-ux .ew-flow-status { color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-flow-lane { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: stretch; margin-bottom: 12px; }
+    #eat-what-ui-ux .ew-lane-name { display: flex; align-items: center; gap: 8px; color: var(--ew-muted); font-weight: 500; }
+    #eat-what-ui-ux .ew-flow-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    #eat-what-ui-ux .ew-flow-node {
+      position: relative;
+      min-height: 76px;
+      padding: 12px;
+      color: var(--ew-text);
+      background: var(--ew-surface-soft);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+      text-align: left;
+    }
+    /* Connector drawn as a rule, not a glyph: it is decoration between two
+       labelled nodes, so it stays out of the accessibility tree. */
+    #eat-what-ui-ux .ew-flow-node:not(:last-child)::after {
+      position: absolute;
+      top: 50%;
+      right: -20px;
+      width: 20px;
+      height: 1px;
+      background: var(--ew-border);
+      content: "";
+    }
+    #eat-what-ui-ux .ew-flow-node:hover { border-color: var(--ew-muted); }
+    #eat-what-ui-ux .ew-flow-node[aria-pressed="true"] { background: var(--ew-primary-soft); border-color: var(--ew-primary); }
+    #eat-what-ui-ux .ew-flow-node-title { display: block; font-weight: 500; }
+    #eat-what-ui-ux .ew-flow-node-note { display: block; margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
+    #eat-what-ui-ux .ew-flow-transfer { display: flex; align-items: center; gap: 8px; margin: 0 0 12px 100px; color: var(--ew-primary-ink); font-size: 12px; }
+    #eat-what-ui-ux .ew-flow-detail { min-height: 48px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ew-border); color: var(--ew-muted); }
+    #eat-what-ui-ux .ew-flow-detail strong { color: var(--ew-text); font-weight: 600; }
+    #eat-what-ui-ux .ew-branch { display: flex; gap: 8px; align-items: center; margin: 16px 0 0 100px; flex-wrap: wrap; font-size: 12px; }
+    #eat-what-ui-ux .ew-branch-line { color: var(--ew-serving); }
+
+    @media (max-width: 680px) {
+      #eat-what-ui-ux .ew-showcase-bar { align-items: flex-start; }
+      #eat-what-ui-ux .ew-screen-tabs { width: 100%; overflow: visible; }
+      #eat-what-ui-ux .ew-admin-shell { display: block; }
+      #eat-what-ui-ux .ew-admin-side { display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-right: 0; border-bottom: 1px solid var(--ew-border); }
+      #eat-what-ui-ux .ew-admin-nav { justify-content: center; padding: 0 4px; font-size: 12px; }
+      #eat-what-ui-ux .ew-admin-nav svg { display: none; }
+      #eat-what-ui-ux .ew-admin-main { padding: 16px; }
+      #eat-what-ui-ux .ew-admin-kpis { grid-template-columns: repeat(3, 1fr); }
+      #eat-what-ui-ux .ew-kpi { padding: 12px; }
+      #eat-what-ui-ux .ew-kpi-value { font-size: 18px; }
+      #eat-what-ui-ux .ew-admin-row { grid-template-columns: 72px minmax(100px, 1fr) 88px; }
+      #eat-what-ui-ux .ew-admin-row > :nth-child(4) { display: none; }
+      #eat-what-ui-ux .ew-menu-editor { grid-template-columns: 1fr; }
+      #eat-what-ui-ux .ew-editor-dates { grid-template-columns: repeat(4, 1fr); }
+      #eat-what-ui-ux .ew-editor-date { display: grid; justify-items: center; padding: 4px; font-size: 12px; }
+      #eat-what-ui-ux .ew-setting-row { grid-template-columns: 1fr; gap: 8px; padding: 12px 0; }
+      #eat-what-ui-ux .ew-flow { padding: 16px; }
+      #eat-what-ui-ux .ew-flow-head { align-items: flex-start; flex-direction: column; }
+      #eat-what-ui-ux .ew-flow-lane { grid-template-columns: 1fr; }
+      #eat-what-ui-ux .ew-flow-steps { grid-template-columns: 1fr; gap: 20px; }
+      /* Connector rotates to vertical; still a rule rather than a glyph. */
+      #eat-what-ui-ux .ew-flow-node:not(:last-child)::after {
+        top: auto;
+        right: auto;
+        bottom: -20px;
+        left: 50%;
+        width: 1px;
+        height: 20px;
+      }
+      #eat-what-ui-ux .ew-flow-transfer,
+      #eat-what-ui-ux .ew-branch { margin-left: 0; }
+    }
+
+    @media (max-width: 380px) {
+      #eat-what-ui-ux .ew-mode-tab,
+      #eat-what-ui-ux .ew-screen-tab { padding: 0 8px; }
+      #eat-what-ui-ux .ew-phone { border-width: 4px; border-radius: 20px; }
+      #eat-what-ui-ux .ew-phone-content { padding: 12px 8px 16px; }
+      #eat-what-ui-ux .ew-meal-block { grid-template-columns: 44px minmax(0, 1fr); }
+      #eat-what-ui-ux .ew-meal-block > :last-child { grid-column: 2; justify-self: start; }
+      #eat-what-ui-ux .ew-choice-row { grid-template-columns: 1fr; }
+      /* Spec §4.2 permits 76px only at this width; content keeps min-width 0. */
+      #eat-what-ui-ux .ew-menu-layout { grid-template-columns: 76px minmax(0, 1fr); }
+      #eat-what-ui-ux .ew-dish-row { grid-template-columns: 56px minmax(0, 1fr) 44px; gap: 8px; padding: 8px; }
+      #eat-what-ui-ux .ew-dish-art { width: 56px; height: 52px; }
+      #eat-what-ui-ux .ew-admin-kpis { grid-template-columns: 1fr; }
+      #eat-what-ui-ux .ew-admin-row { grid-template-columns: 60px minmax(0, 1fr); }
+      #eat-what-ui-ux .ew-admin-row > :nth-child(3) { display: none; }
+    }
+  </style>
+
+  <div class="ew-showcase-bar">
+    <div class="ew-mode-tabs" role="tablist" aria-label="角色与流程">
+      <button type="button" class="ew-mode-tab" data-mode="diner" role="tab" aria-selected="true">孕妇端</button>
+      <button type="button" class="ew-mode-tab" data-mode="admin" role="tab" aria-selected="false">管理员端</button>
+      <button type="button" class="ew-mode-tab" data-mode="flow" role="tab" aria-selected="false">UX 流程</button>
+    </div>
+    <div id="ew-screen-tabs" class="ew-screen-tabs" role="tablist" aria-label="页面"></div>
+  </div>
+  <div id="ew-stage" class="ew-stage" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const root = document.getElementById('eat-what-ui-ux');
+      const stage = document.getElementById('ew-stage');
+      const screenTabs = document.getElementById('ew-screen-tabs');
+      const state = {
+        mode: 'diner',
+        dinerScreen: 'today',
+        adminScreen: 'dashboard',
+        date: 0,
+        meal: 'lunch',
+        selectedDishes: new Set(['salmon']),
+        reviewScore: 4,
+        satiety: '刚好',
+        adminStatus: 'SUBMITTED',
+        dishType: 'all',
+        flowStep: 0
+      };
+
+      const screens = {
+        diner: [
+          ['today', '今日'],
+          ['menu', '点菜'],
+          ['order', '订单'],
+          ['review', '评价']
+        ],
+        admin: [
+          ['dashboard', '工作台'],
+          ['menus', '菜品池'],
+          ['orders', '订单'],
+          ['settings', '设置']
+        ],
+        flow: []
+      };
+
+      const dishes = [
+        { id: 'salmon', name: '香煎三文鱼', meta: '约 25 分钟 · 1 人份', tags: ['鱼类', '高蛋白', '清淡'], types: ['fish'], meals: ['lunch', 'dinner'], icon: 'fish' },
+        { id: 'beef', name: '番茄炖牛腩', meta: '约 50 分钟 · 1 人份', tags: ['牛肉', '含铁', '酸甜'], types: ['beef'], meals: ['lunch', 'dinner'], icon: 'cooking-pot' },
+        { id: 'greens', name: '清炒时蔬', meta: '约 12 分钟 · 1 人份', tags: ['蔬菜', '少油'], types: ['vegetable'], meals: ['lunch', 'dinner'], icon: 'salad' },
+        { id: 'congee', name: '南瓜小米粥', meta: '约 20 分钟 · 1 人份', tags: ['主食', '清淡'], types: ['staple'], meals: ['breakfast'], icon: 'soup' }
+      ];
+
+      const dishTypes = [
+        ['all', '全部'],
+        ['vegetable', '蔬菜'],
+        ['beef', '牛肉'],
+        ['pork', '猪肉'],
+        ['fish', '鱼类'],
+        ['staple', '主食']
+      ];
+
+      const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
+      const currentDinerScreen = () => state.dinerScreen;
+      const currentAdminScreen = () => state.adminScreen;
+
+      function statusLabel(status) {
+        return {
+          SUBMITTED: '已下单',
+          SERVED: '已出餐',
+          COMPLETED: '已完成'
+        }[status] || status;
+      }
+
+      function phoneHeader(title, note = '小家菜单') {
+        return `
+          <div class="ew-phone-status"><span>09:41</span><span>${icon('wifi')} &nbsp; 86%</span></div>
+          <header class="ew-phone-header">
+            <div><div class="ew-brand">${title}</div><div class="ew-header-note">${note}</div></div>
+            <div class="ew-avatar" aria-label="用户：小满">满</div>
+          </header>`;
+      }
+
+      function phoneNav(active) {
+        const items = [
+          ['today', 'home', '今日'],
+          ['menu', 'utensils', '点菜'],
+          ['order', 'receipt-text', '订单'],
+          ['me', 'user-round', '我的']
+        ];
+        return `<nav class="ew-phone-nav" aria-label="主导航">${items.map(([id, glyph, label]) => `
+          <button type="button" class="ew-nav-item" data-diner-screen="${id === 'me' ? 'today' : id}" ${active === id ? 'aria-current="page"' : ''}>
+            ${icon(glyph)}<span>${label}</span>
+          </button>`).join('')}</nav>`;
+      }
+
+      function renderDinerToday() {
+        return `<div class="ew-phone">
+          ${phoneHeader('今天吃什么')}
+          <main class="ew-phone-content">
+            <div class="ew-title-row">
+              <div><h2>午饭想吃什么？</h2><div class="ew-subtitle">从固定菜品池里选几道</div></div>
+              <div class="ew-date-label">9 月 1 日</div>
+            </div>
+            <div class="ew-meal-list">
+              <section class="ew-meal-block">
+                <div class="ew-meal-icon">${icon('coffee')}</div>
+                <div><div class="ew-meal-name">早餐 · 07:30</div><div class="ew-meal-dish">燕麦牛奶粥、蒸蛋</div></div>
+                <span class="ew-status ew-status-green">${icon('circle-check')} 已完成</span>
+              </section>
+              <section class="ew-meal-block">
+                <div class="ew-meal-icon">${icon('sun')}</div>
+                <div><div class="ew-meal-name">午餐 · 10:30 前</div><div class="ew-meal-dish">固定菜品池 · 3 道可选</div></div>
+                <button type="button" class="ew-action" data-diner-screen="menu">去点菜</button>
+              </section>
+              <section class="ew-meal-block">
+                <div class="ew-meal-icon">${icon('moon')}</div>
+                <div><div class="ew-meal-name">晚餐 · 16:30</div><div class="ew-meal-dish">山药排骨汤、杂粮饭</div></div>
+                <span class="ew-status ew-status-primary">${icon('clock-3')} 已下单</span>
+              </section>
+            </div>
+          </main>
+          ${phoneNav('today')}
+        </div>`;
+      }
+
+      function renderDateStrip() {
+        const labels = [['今天', '9/1'], ['明天', '9/2'], ['周四', '9/3'], ['周五', '9/4']];
+        return `<div class="ew-date-strip" aria-label="选择日期">${labels.map(([week, day], index) => `
+          <button type="button" class="ew-date-choice" data-date="${index}" aria-pressed="${state.date === index}">
+            <span class="ew-date-week">${week}</span><span class="ew-date-day">${day}</span>
+          </button>`).join('')}</div>`;
+      }
+
+      function renderMealSwitch() {
+        return `<div class="ew-meal-switch" aria-label="选择餐次">
+          ${[['breakfast', '早餐'], ['lunch', '午餐'], ['dinner', '晚餐']].map(([id, label]) => `
+            <button type="button" class="ew-meal-choice" data-meal="${id}" aria-pressed="${state.meal === id}">${label}</button>`).join('')}
+        </div>`;
+      }
+
+      function renderDinerMenu() {
+        const mealCopy = {
+          breakfast: { label: '早餐', cutoff: '07:30' },
+          lunch: { label: '午餐', cutoff: '10:30' },
+          dinner: { label: '晚餐', cutoff: '16:30' }
+        }[state.meal];
+        const visibleDishes = dishes.filter((dish) => dish.meals.includes(state.meal) && (state.dishType === 'all' || dish.types.includes(state.dishType)));
+        return `<div class="ew-phone">
+          ${phoneHeader('自定义点菜', `${mealCopy.label} ${mealCopy.cutoff} 截止`)}
+          <main class="ew-phone-content">
+            ${renderDateStrip()}
+            ${renderMealSwitch()}
+            <div class="ew-title-row"><div><h2>${mealCopy.label}菜品</h2><div class="ew-subtitle">固定菜品池 · 按类型快速筛选</div></div><span class="ew-date-label">${visibleDishes.length} 道</span></div>
+            <div class="ew-menu-layout">
+              <nav class="ew-type-nav" aria-label="菜品类型">${dishTypes.map(([id, label]) => `<button type="button" class="ew-type-button" data-dish-type="${id}" aria-pressed="${state.dishType === id}">${label}</button>`).join('')}</nav>
+              <div class="ew-dish-list">${visibleDishes.length ? visibleDishes.map((dish) => {
+              const selected = state.selectedDishes.has(dish.id);
+              return `<article class="ew-dish-row">
+                <div class="ew-dish-art">${icon(dish.icon)}</div>
+                <div><div class="ew-dish-name">${dish.name}</div><div class="ew-dish-meta">${dish.meta}</div><div class="ew-dish-tags">${dish.tags.map(tag => `<span class="ew-mini-tag">${tag}</span>`).join('')}</div></div>
+                <button type="button" class="ew-select-dish" data-dish="${dish.id}" aria-pressed="${selected}" aria-label="${selected ? '取消选择' : '选择'}${dish.name}">${selected ? icon('check') : icon('plus')}</button>
+              </article>`;
+            }).join('') : `<div class="ew-order-line"><span>该类型暂无可选菜品</span><button type="button" class="ew-row-action" data-dish-type="all">查看全部</button></div>`}</div>
+            </div>
+            <div class="ew-sticky-summary">
+              <div><div class="ew-summary-value">已选 ${state.selectedDishes.size} 道菜</div><div class="ew-summary-note">${state.selectedDishes.size === 0 ? '至少选 1 道菜' : '可继续添加备注'}</div></div>
+              <button type="button" class="ew-action" data-submit-order ${state.selectedDishes.size === 0 ? 'disabled' : ''}>确认点菜 ${icon('arrow-right')}</button>
+            </div>
+          </main>
+          ${phoneNav('menu')}
+        </div>`;
+      }
+
+      function renderDinerOrder() {
+        const completed = state.adminStatus === 'COMPLETED';
+        const served = state.adminStatus === 'SERVED' || completed;
+        return `<div class="ew-phone">
+          ${phoneHeader('订单详情', '9 月 1 日 · 午餐')}
+          <main class="ew-phone-content">
+            <section class="ew-order-box">
+              <div class="ew-order-number">订单 #0901-L</div>
+              <div class="ew-order-heading">${statusLabel(state.adminStatus)}</div>
+              <div class="ew-order-line"><span>香煎三文鱼</span><span>1 人份</span></div>
+              <div class="ew-order-line"><span>清炒时蔬</span><span>1 人份</span></div>
+              <div class="ew-order-line"><span>备注</span><span>少油，不放香菜</span></div>
+            </section>
+            <div class="ew-timeline" aria-label="订单进度">
+              <div class="ew-timeline-step ew-done"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已下单</div><div class="ew-timeline-time">09:42 · 小满提交</div></div></div>
+              <div class="ew-timeline-step ${served ? 'ew-done' : 'ew-active'}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已出餐</div><div class="ew-timeline-time">${served ? '11:48 · 管理员更新' : '等待准备完成'}</div></div></div>
+              <div class="ew-timeline-step ${completed ? 'ew-done' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已完成</div><div class="ew-timeline-time">${completed ? '12:36 · 用餐结束' : '完成后可以评价'}</div></div></div>
+            </div>
+            ${completed ? `<button type="button" class="ew-action" data-diner-screen="review">去评价 ${icon('star')}</button>` : `<button type="button" class="ew-action-secondary" data-diner-screen="menu">修改点菜</button>`}
+          </main>
+          ${phoneNav('order')}
+        </div>`;
+      }
+
+      function renderDinerReview() {
+        return `<div class="ew-phone">
+          ${phoneHeader('用餐评价', '香煎三文鱼 · 午餐')}
+          <main class="ew-phone-content">
+            <div class="ew-title-row"><div><h2>这顿吃得怎么样？</h2><div class="ew-subtitle">评价会帮助调整下一次菜单</div></div></div>
+            <section class="ew-review-section">
+              <span class="ew-field-label">好吃程度</span>
+              <div class="ew-stars" aria-label="好吃程度">${[1,2,3,4,5].map(value => `<button type="button" class="ew-star" data-score="${value}" aria-pressed="${value <= state.reviewScore}" aria-label="${value} 星">${icon('star')}</button>`).join('')}</div>
+            </section>
+            <section class="ew-review-section">
+              <span class="ew-field-label">饱腹感</span>
+              <div class="ew-choice-row">${['不足', '刚好', '偏饱'].map(value => `<button type="button" class="ew-choice-button" data-satiety="${value}" aria-pressed="${state.satiety === value}">${value}</button>`).join('')}</div>
+            </section>
+            <section class="ew-review-section">
+              <span class="ew-field-label">下次还想吃吗？</span>
+              <div class="ew-choice-row"><button type="button" class="ew-choice-button" aria-pressed="true">还想吃</button><button type="button" class="ew-choice-button" aria-pressed="false">换一道</button></div>
+            </section>
+            <label class="ew-field-label" for="ew-review-comment">想说的话</label>
+            <textarea id="ew-review-comment" class="ew-review-text" maxlength="100">味道刚好，下次也想吃</textarea>
+            <div class="ew-sticky-summary"><span class="ew-summary-note">24 小时内可修改</span><button type="button" class="ew-action">提交评价 ${icon('check')}</button></div>
+          </main>
+          ${phoneNav('order')}
+        </div>`;
+      }
+
+      function adminChrome(content, active) {
+        const nav = [
+          ['dashboard', 'layout-dashboard', '工作台'],
+          ['menus', 'notebook-tabs', '菜品池'],
+          ['orders', 'receipt-text', '订单'],
+          ['settings', 'settings', '设置']
+        ];
+        return `<div class="ew-admin-window">
+          <header class="ew-admin-topbar"><div><div class="ew-brand">今天吃什么</div><div class="ew-header-note">家庭管理端</div></div><div class="ew-avatar" aria-label="管理员">管</div></header>
+          <div class="ew-admin-shell">
+            <aside class="ew-admin-side">${nav.map(([id, glyph, label]) => `<button type="button" class="ew-admin-nav" data-admin-screen="${id}" ${active === id ? 'aria-current="page"' : ''}>${icon(glyph)} <span>${label}</span></button>`).join('')}</aside>
+            <main class="ew-admin-main">${content}</main>
+          </div>
+        </div>`;
+      }
+
+      function renderAdminDashboard() {
+        return adminChrome(`
+          <div class="ew-admin-toolbar"><div><h2>今日工作台</h2><div class="ew-subtitle">9 月 1 日，3 个餐次</div></div><button type="button" class="ew-action-secondary" data-admin-screen="menus">${icon('notebook-tabs')} 管理菜品池</button></div>
+          <div class="ew-admin-kpis">
+            <div class="ew-kpi"><div class="ew-kpi-label">待准备</div><div class="ew-kpi-value">1</div></div>
+            <div class="ew-kpi"><div class="ew-kpi-label">需改菜</div><div class="ew-kpi-value">0</div></div>
+            <div class="ew-kpi"><div class="ew-kpi-label">待完成</div><div class="ew-kpi-value">1</div></div>
+          </div>
+          <div class="ew-admin-list" role="table" aria-label="今日订单">
+            <div class="ew-admin-row ew-admin-row-head" role="row"><span>餐次</span><span>菜品</span><span>状态</span><span>操作</span></div>
+            <div class="ew-admin-row" role="row"><span>早餐</span><span>燕麦粥、蒸蛋</span><span class="ew-status ew-status-green">已完成</span><button class="ew-row-action" type="button">查看</button></div>
+            <div class="ew-admin-row" role="row"><span>午餐</span><span>三文鱼、时蔬</span><span class="ew-status ew-status-primary">已下单</span><button class="ew-row-action" type="button" data-admin-screen="orders">处理</button></div>
+            <div class="ew-admin-row" role="row"><span>晚餐</span><span>山药排骨汤</span><span class="ew-status ew-status-amber">已出餐</span><button class="ew-row-action" type="button" data-admin-screen="orders">完成</button></div>
+          </div>`, 'dashboard');
+      }
+
+      function renderAdminMenus() {
+        return adminChrome(`
+          <div class="ew-admin-toolbar"><div><h2>固定菜品池</h2><div class="ew-subtitle">长期复用 · 保存后立即生效</div></div><div class="ew-choice-row"><button type="button" class="ew-action-secondary">${icon('tags')} 管理类型</button><button type="button" class="ew-action">${icon('plus')} 添加菜品</button></div></div>
+          <div class="ew-menu-editor">
+            <section class="ew-editor-panel">
+              <div class="ew-editor-panel-head"><div><strong>全部菜品</strong><div class="ew-header-note">按早餐 / 午餐 / 晚餐与自定义类型筛选</div></div><span class="ew-status ew-status-green">18 道启用</span></div>
+              ${dishes.map((dish, index) => `<div class="ew-editor-dish"><span class="ew-drag-icon">${icon('grip-vertical')}</span><div><div class="ew-dish-name">${dish.name}</div><div class="ew-dish-meta">${dish.meals.map(meal => ({breakfast:'早餐',lunch:'午餐',dinner:'晚餐'})[meal]).join(' / ')} · ${dish.tags.join(' · ')}</div></div>${index === 0 ? '<span class="ew-status ew-status-primary">推荐</span>' : '<button type="button" class="ew-icon-action" aria-label="更多操作">'+icon('ellipsis')+'</button>'}</div>`).join('')}
+            </section>
+          </div>`, 'menus');
+      }
+
+      function renderAdminOrders() {
+        const served = state.adminStatus === 'SERVED';
+        const completed = state.adminStatus === 'COMPLETED';
+        return adminChrome(`
+          <div class="ew-admin-toolbar"><div><h2>午餐订单</h2><div class="ew-subtitle">小满 · 9 月 1 日 09:42 提交</div></div><span class="ew-status ${completed ? 'ew-status-green' : served ? 'ew-status-amber' : 'ew-status-primary'}">${statusLabel(state.adminStatus)}</span></div>
+          <section class="ew-order-box">
+            <div class="ew-order-line"><span>香煎三文鱼</span><span>1 人份</span></div>
+            <div class="ew-order-line"><span>清炒时蔬</span><span>1 人份</span></div>
+            <div class="ew-order-line"><span>备注</span><span>少油，不放香菜</span></div>
+          </section>
+          <div class="ew-timeline" aria-label="订单状态">
+            <div class="ew-timeline-step ew-done"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已下单</div><div class="ew-timeline-time">孕妇提交即成立</div></div></div>
+            <div class="ew-timeline-step ${served || completed ? 'ew-done' : 'ew-active'}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已出餐</div><div class="ew-timeline-time">${served || completed ? '餐食已准备好' : '等待管理员操作'}</div></div></div>
+            <div class="ew-timeline-step ${completed ? 'ew-done' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已完成</div><div class="ew-timeline-time">${completed ? '等待用餐评价' : '用餐结束后操作'}</div></div></div>
+          </div>
+          <div class="ew-sticky-summary">
+            <button type="button" class="ew-action-secondary">${icon('refresh-cw')} 需改菜</button>
+            ${!served && !completed ? `<button type="button" class="ew-action" data-status="SERVED">标记已出餐 ${icon('chef-hat')}</button>` : served ? `<button type="button" class="ew-action" data-status="COMPLETED">标记已完成 ${icon('circle-check')}</button>` : `<button type="button" class="ew-action-secondary" data-admin-screen="dashboard">返回工作台</button>`}
+          </div>`, 'orders');
+      }
+
+      function renderAdminSettings() {
+        return adminChrome(`
+          <div class="ew-admin-toolbar"><div><h2>家庭设置</h2><div class="ew-subtitle">私有服务器 · 站内提醒</div></div><button type="button" class="ew-action">保存设置 ${icon('save')}</button></div>
+          <div class="ew-setting-row"><label for="ew-family-name"><strong>家庭名称</strong><div class="ew-header-note">显示在首页顶部</div></label><input id="ew-family-name" class="ew-input" value="小家菜单"></div>
+          <div class="ew-setting-row"><label for="ew-breakfast"><strong>早餐截止</strong></label><input id="ew-breakfast" class="ew-input" type="time" value="07:30"></div>
+          <div class="ew-setting-row"><label for="ew-lunch"><strong>午餐截止</strong></label><input id="ew-lunch" class="ew-input" type="time" value="10:30"></div>
+          <div class="ew-setting-row"><label for="ew-dinner"><strong>晚餐截止</strong></label><input id="ew-dinner" class="ew-input" type="time" value="16:30"></div>
+          <div class="ew-setting-row"><div><strong>孕妇邀请码</strong><div class="ew-header-note">新码仅显示一次</div></div><div class="ew-sticky-summary"><span class="ew-summary-value">••••••</span><button type="button" class="ew-action-secondary">重新生成</button></div></div>`, 'settings');
+      }
+
+      const flowDetails = [
+        ['维护菜品池', '管理员维护长期复用的菜品、适用餐次与自定义类型。'],
+        ['浏览菜品池', '孕妇选择日期和餐次，再按左侧类型筛选可选菜品。'],
+        ['自定义点菜', '选择一道或多道菜，设置份量和备注。'],
+        ['已下单', '孕妇提交即成立，不需要管理员再次确认。'],
+        ['已出餐', '管理员完成备餐后推进订单状态。'],
+        ['已完成与评价', '订单完成后，孕妇记录实际用餐评价。']
+      ];
+
+      function flowNode(index, title, note) {
+        return `<button type="button" class="ew-flow-node" data-flow-step="${index}" aria-pressed="${state.flowStep === index}"><span class="ew-flow-node-title">${title}</span><span class="ew-flow-node-note">${note}</span></button>`;
+      }
+
+      function renderFlow() {
+        const selected = flowDetails[state.flowStep];
+        return `<section class="ew-flow">
+          <div class="ew-flow-head"><div><h2 class="ew-flow-title">点菜到评价</h2><div class="ew-subtitle">双角色协作流程</div></div><span class="ew-flow-status">状态主线：已下单 → 已出餐 → 已完成</span></div>
+          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('shield-check')} 管理员</div><div class="ew-flow-steps">${flowNode(0, '维护菜品池', '餐次多选 · 类型自定义')}<div></div><div></div></div></div>
+          <div class="ew-flow-transfer">${icon('arrow-down')} 固定菜品池长期可见</div>
+          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('user-round')} 孕妇</div><div class="ew-flow-steps">${flowNode(1, '筛选菜品', '日期 + 餐次 + 类型')}${flowNode(2, '自定义点菜', '菜品 + 份量 + 备注')}${flowNode(3, '提交订单', '立即成为已下单')}</div></div>
+          <div class="ew-flow-transfer">${icon('arrow-down')} 进入管理员待办</div>
+          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('shield-check')} 管理员</div><div class="ew-flow-steps"><div></div>${flowNode(4, '标记已出餐', '餐食准备完成')}${flowNode(5, '标记已完成', '结束本餐')}</div></div>
+          <div class="ew-branch"><span class="ew-branch-line">无法备餐 → 需改菜</span><span>${icon('arrow-right')}</span><span>孕妇重新选择 → 已下单</span></div>
+          <div class="ew-flow-detail"><strong>${selected[0]}：</strong>${selected[1]}</div>
+        </section>`;
+      }
+
+      function renderScreenTabs() {
+        const items = screens[state.mode];
+        screenTabs.innerHTML = items.map(([id, label]) => {
+          const active = state.mode === 'diner' ? currentDinerScreen() === id : currentAdminScreen() === id;
+          return `<button type="button" class="ew-screen-tab" data-${state.mode}-screen="${id}" role="tab" aria-selected="${active}">${label}</button>`;
+        }).join('');
+      }
+
+      function bindEvents() {
+        root.querySelectorAll('[data-mode]').forEach((button) => {
+          button.onclick = () => {
+            state.mode = button.dataset.mode;
+            render();
+          };
+        });
+        root.querySelectorAll('[data-diner-screen]').forEach((button) => button.addEventListener('click', () => {
+          state.mode = 'diner';
+          state.dinerScreen = button.dataset.dinerScreen;
+          render();
+        }));
+        root.querySelectorAll('[data-admin-screen]').forEach((button) => button.addEventListener('click', () => {
+          state.mode = 'admin';
+          state.adminScreen = button.dataset.adminScreen;
+          render();
+        }));
+        root.querySelectorAll('[data-date]').forEach((button) => button.addEventListener('click', () => {
+          state.date = Number(button.dataset.date);
+          render();
+        }));
+        root.querySelectorAll('[data-meal]').forEach((button) => button.addEventListener('click', () => {
+          state.meal = button.dataset.meal;
+          state.dishType = 'all';
+          render();
+        }));
+        root.querySelectorAll('[data-dish-type]').forEach((button) => button.addEventListener('click', () => {
+          state.dishType = button.dataset.dishType;
+          render();
+        }));
+        root.querySelectorAll('[data-dish]').forEach((button) => button.addEventListener('click', () => {
+          const id = button.dataset.dish;
+          if (state.selectedDishes.has(id)) state.selectedDishes.delete(id);
+          else state.selectedDishes.add(id);
+          render();
+        }));
+        root.querySelectorAll('[data-submit-order]').forEach((button) => button.addEventListener('click', () => {
+          if (state.selectedDishes.size === 0) return;
+          state.adminStatus = 'SUBMITTED';
+          state.dinerScreen = 'order';
+          render();
+        }));
+        root.querySelectorAll('[data-score]').forEach((button) => button.addEventListener('click', () => {
+          state.reviewScore = Number(button.dataset.score);
+          render();
+        }));
+        root.querySelectorAll('[data-satiety]').forEach((button) => button.addEventListener('click', () => {
+          state.satiety = button.dataset.satiety;
+          render();
+        }));
+        root.querySelectorAll('[data-status]').forEach((button) => button.addEventListener('click', () => {
+          state.adminStatus = button.dataset.status;
+          render();
+        }));
+        root.querySelectorAll('[data-flow-step]').forEach((button) => button.addEventListener('click', () => {
+          state.flowStep = Number(button.dataset.flowStep);
+          render();
+        }));
+      }
+
+      function render() {
+        root.querySelectorAll('[data-mode]').forEach((button) => button.setAttribute('aria-selected', String(button.dataset.mode === state.mode)));
+        renderScreenTabs();
+        if (state.mode === 'diner') {
+          stage.innerHTML = {
+            today: renderDinerToday,
+            menu: renderDinerMenu,
+            order: renderDinerOrder,
+            review: renderDinerReview
+          }[state.dinerScreen]();
+        } else if (state.mode === 'admin') {
+          stage.innerHTML = {
+            dashboard: renderAdminDashboard,
+            menus: renderAdminMenus,
+            orders: renderAdminOrders,
+            settings: renderAdminSettings
+          }[state.adminScreen]();
+        } else {
+          stage.innerHTML = renderFlow();
+        }
+        bindEvents();
+        // No width/height attrs: sizing comes from CSS so navigation icons can be
+        // 20px and the rest 18px per spec §2.
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      render();
+
+      // Re-run once the library arrives, since it loads async.
+      window.addEventListener('ew-lucide-ready', render);
+    })();
+  </script>
+
+  <!-- The render loop calls window.lucide but nothing loaded it, so every icon
+       rendered empty. Pinned + SRI so the prototype cannot silently change. -->
+  <script
+    src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"
+    integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM"
+    crossorigin="anonymous"
+    onload="window.dispatchEvent(new Event('ew-lucide-ready'))"
+  ></script>
+</div>
