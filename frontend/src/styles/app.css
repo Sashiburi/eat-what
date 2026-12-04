@@ -1,0 +1,45 @@
+/* 应用级基础样式；业务样式优先使用 Tailwind utility。 */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+:root {
+  /* 底部主导航高度（AppShell 与页面内容补偿共用） */
+  --nav-height: 3.75rem;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family:
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Noto Sans SC',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 键盘焦点环：2px 品牌色外圈（H5-UI-UX-Design.md §6）。 */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 触控目标不小于 44px（H5-UI-UX-Design.md §6）；动效降级见下。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -6,6 +6,10 @@ const timestamps = {
   updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
 };
 
+const createdAtOnly = {
+  createdAt: text('created_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+};
+
 export const families = sqliteTable('families', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -19,12 +23,18 @@ export const members = sqliteTable('members', {
   id: text('id').primaryKey(),
   familyId: text('family_id').notNull().references(() => families.id),
   nickname: text('nickname').notNull(),
-  role: text('role', { enum: ['ADMIN', 'DINER'] }).notNull(),
+  /** 管理员登录用户名（全局唯一；成员通过邀请码加入，无凭据） */
+  username: text('username'),
+  /** 管理员密码摘要（scrypt，格式见 lib/password.ts） */
+  passwordHash: text('password_hash'),
+  role: text('role', { enum: ['ADMIN', 'MEMBER'] }).notNull(),
+  canEditMenu: integer('can_edit_menu').notNull().default(0),
   preferencesJson: text('preferences_json').notNull().default('{}'),
   notificationSettingsJson: text('notification_settings_json').notNull().default('{}'),
   active: integer('active').notNull().default(1),
+  version: integer('version').notNull().default(1),
   ...timestamps
-}, (table) => [index('members_family_idx').on(table.familyId)]);
+}, (table) => [index('members_family_idx').on(table.familyId), uniqueIndex('members_username_uq').on(table.username)]);
 
 export const sessions = sqliteTable('sessions', {
   id: text('id').primaryKey(),
@@ -41,24 +51,35 @@ export const mealSettings = sqliteTable('meal_settings', {
   id: text('id').primaryKey(),
   familyId: text('family_id').notNull().references(() => families.id),
   mealType: text('meal_type', { enum: ['breakfast', 'lunch', 'dinner'] }).notNull(),
-  cutoffTime: text('cutoff_time').notNull(),
   reminderTimesJson: text('reminder_times_json').notNull().default('[]'),
   version: integer('version').notNull().default(1),
   ...timestamps
 }, (table) => [uniqueIndex('meal_settings_family_meal_uq').on(table.familyId, table.mealType)]);
 
+export const dishImages = sqliteTable('dish_images', {
+  id: text('id').primaryKey(),
+  familyId: text('family_id').notNull().references(() => families.id),
+  relativePath: text('relative_path').notNull(),
+  originalName: text('original_name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  referenceCount: integer('reference_count').notNull().default(0),
+  uploadedBy: text('uploaded_by').notNull().references(() => members.id),
+  ...createdAtOnly
+}, (table) => [uniqueIndex('dish_images_relative_path_uq').on(table.relativePath), index('dish_images_cleanup_idx').on(table.referenceCount, table.createdAt)]);
+
 export const dishes = sqliteTable('dishes', {
   id: text('id').primaryKey(),
   familyId: text('family_id').notNull().references(() => families.id),
   name: text('name').notNull(),
-  imageUrl: text('image_url'),
+  imageId: text('image_id').references(() => dishImages.id),
   description: text('description').notNull().default(''),
   ingredientsJson: text('ingredients_json').notNull().default('[]'),
   tasteTagsJson: text('taste_tags_json').notNull().default('[]'),
   nutritionTagsJson: text('nutrition_tags_json').notNull().default('[]'),
   applicableMealsJson: text('applicable_meals_json').notNull(),
-  defaultServing: integer('default_serving').notNull().default(1),
-  servingNote: text('serving_note').notNull().default(''),
   optionsJson: text('options_json').notNull().default('[]'),
   prepMinutes: integer('prep_minutes'),
   displayOrder: integer('display_order').notNull().default(0),
@@ -85,40 +106,33 @@ export const dishTypeAssignments = sqliteTable('dish_type_assignments', {
   createdAt: text('created_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
 }, (table) => [primaryKey({ columns: [table.dishId, table.dishTypeId] }), index('dish_type_assignments_type_dish_idx').on(table.dishTypeId, table.dishId), index('dish_type_assignments_dish_type_idx').on(table.dishId, table.dishTypeId)]);
 
-export const uploads = sqliteTable('uploads', {
-  id: text('id').primaryKey(),
-  familyId: text('family_id').notNull().references(() => families.id),
-  relativePath: text('relative_path').notNull(),
-  mimeType: text('mime_type').notNull(),
-  sizeBytes: integer('size_bytes').notNull(),
-  width: integer('width').notNull(),
-  height: integer('height').notNull(),
-  referenced: integer('referenced').notNull().default(0),
-  ...timestamps
-}, (table) => [uniqueIndex('uploads_relative_path_uq').on(table.relativePath), index('uploads_cleanup_idx').on(table.referenced, table.createdAt)]);
-
 export const orders = sqliteTable('orders', {
   id: text('id').primaryKey(),
   familyId: text('family_id').notNull().references(() => families.id),
   memberId: text('member_id').notNull().references(() => members.id),
   orderDate: text('order_date').notNull(),
   mealType: text('meal_type', { enum: ['breakfast', 'lunch', 'dinner'] }).notNull(),
-  status: text('status', { enum: ['SUBMITTED', 'SERVED', 'COMPLETED', 'CANCELLED', 'CHANGE_REQUIRED'] }).notNull(),
+  status: text('status', { enum: ['PENDING', 'PLACED'] }).notNull(),
+  locked: integer('locked').notNull().default(0),
+  mealResult: text('meal_result', { enum: ['EATEN', 'UNEATEN'] }),
+  mealResultNote: text('meal_result_note'),
+  mealResultAt: text('meal_result_at'),
+  mealResultBy: text('meal_result_by').references(() => members.id),
   note: text('note').notNull().default(''),
-  expectedAt: text('expected_at'),
   version: integer('version').notNull().default(1),
-  submittedAt: text('submitted_at').notNull(),
-  completedAt: text('completed_at'),
+  submittedAt: text('submitted_at'),
+  lastModifiedAt: text('last_modified_at').notNull(),
+  lastModifiedBy: text('last_modified_by').references(() => members.id),
   cancelledAt: text('cancelled_at'),
+  cancelReason: text('cancel_reason'),
   ...timestamps
-}, (table) => [uniqueIndex('orders_family_date_meal_uq').on(table.familyId, table.orderDate, table.mealType), index('orders_family_date_idx').on(table.familyId, table.orderDate), index('orders_family_status_idx').on(table.familyId, table.status)]);
+}, (table) => [uniqueIndex('orders_family_date_meal_uq').on(table.familyId, table.orderDate, table.mealType), index('orders_family_date_idx').on(table.familyId, table.orderDate), index('orders_family_status_idx').on(table.familyId, table.status), index('orders_lock_scan_idx').on(table.status, table.locked, table.orderDate)]);
 
 export const orderItems = sqliteTable('order_items', {
   id: text('id').primaryKey(),
   orderId: text('order_id').notNull().references(() => orders.id),
   dishId: text('dish_id').references(() => dishes.id),
   quantity: integer('quantity').notNull(),
-  serving: integer('serving').notNull(),
   selectedOptionsJson: text('selected_options_json').notNull().default('[]'),
   snapshotJson: text('snapshot_json').notNull(),
   displayOrder: integer('display_order').notNull().default(0),
@@ -129,10 +143,11 @@ export const orderStatusLogs = sqliteTable('order_status_logs', {
   id: text('id').primaryKey(),
   orderId: text('order_id').notNull().references(() => orders.id),
   actorMemberId: text('actor_member_id').notNull().references(() => members.id),
-  fromStatus: text('from_status'),
-  toStatus: text('to_status').notNull(),
+  event: text('event', { enum: ['SUBMIT', 'MODIFY', 'CANCEL', 'LOCK', 'MEAL_RESULT'] }).notNull(),
+  fromValue: text('from_value'),
+  toValue: text('to_value'),
   reason: text('reason').notNull().default(''),
-  ...timestamps
+  ...createdAtOnly
 }, (table) => [index('order_status_logs_order_created_idx').on(table.orderId, table.createdAt)]);
 
 export const mealReviews = sqliteTable('meal_reviews', {
@@ -180,5 +195,5 @@ export const auditLogs = sqliteTable('audit_logs', {
   entityId: text('entity_id').notNull(),
   summaryJson: text('summary_json').notNull().default('{}'),
   requestId: text('request_id').notNull(),
-  ...timestamps
+  ...createdAtOnly
 }, (table) => [index('audit_logs_family_created_idx').on(table.familyId, table.createdAt), index('audit_logs_entity_idx').on(table.entityType, table.entityId)]);

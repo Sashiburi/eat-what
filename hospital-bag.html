@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>待产包清单（自用）</title>
+<meta name="theme-color" content="#FFFBF8" />
+<style>
+  :root{
+    --ink:#2F2A33;
+    --ink-2:#6E6673;
+    --ink-3:#A8A0AB;
+    --line:#F1E9E3;
+    --card:#FFFFFF;
+    --mom:#E85D75;
+    --baby:#3E93D8;
+    --other:#8B7BD8;
+    --docs:#E0952F;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 420px at 88% -120px, #FFE7EE 0%, rgba(255,231,238,0) 62%),
+      radial-gradient(820px 460px at -140px 180px, #E4F1FC 0%, rgba(228,241,252,0) 58%),
+      #FFFBF8;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.55;
+  }
+  .page{max-width:780px;margin:0 auto;padding:36px 18px 64px;}
+
+  /* ---------- Hero ---------- */
+  .hero{margin-bottom:22px;}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;font-weight:700;letter-spacing:.08em;
+    color:#B0546B;background:#FDECF1;
+    border:1px solid #F8D7E0;border-radius:999px;
+    padding:5px 13px;margin-bottom:14px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:#E85D75;box-shadow:0 0 0 3px rgba(232,93,117,.16);}
+  .hero h1{
+    font-size:clamp(28px,6vw,36px);
+    font-weight:800;letter-spacing:.02em;line-height:1.2;
+  }
+  .hero h1 em{
+    font-style:normal;
+    background:linear-gradient(120deg,#E85D75 10%,#8B7BD8 55%,#3E93D8 95%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lede{margin-top:10px;font-size:14px;color:var(--ink-2);max-width:34em;}
+
+  .progress-wrap{margin-top:18px;background:rgba(255,255,255,.72);backdrop-filter:blur(8px);border:1px solid #F3E7E0;border-radius:16px;padding:13px 15px;box-shadow:0 10px 28px -20px rgba(47,42,51,.35);}
+  .bar{height:8px;border-radius:999px;background:#F3E9E3;overflow:hidden;}
+  .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#F0708B,#8B7BD8 55%,#4FA3E3);transition:width .35s ease;}
+  .progress-meta{display:flex;align-items:center;justify-content:space-between;margin-top:9px;}
+  #totalText{font-size:13px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;}
+  #resetBtn{
+    font:inherit;font-size:12px;color:var(--ink-3);cursor:pointer;
+    background:none;border:1px solid #E9E0D9;border-radius:999px;padding:3px 11px;
+    transition:all .15s;
+  }
+  #resetBtn:hover{color:var(--mom);border-color:#F3B9C5;background:#FFF6F8;}
+
+  /* ---------- Tabs ---------- */
+  .tabs-wrap{position:sticky;top:10px;z-index:30;margin:20px 0 22px;}
+  .tabs{
+    position:relative;display:grid;grid-template-columns:repeat(4,1fr);
+    background:rgba(255,255,255,.86);backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border:1px solid #F2E8E1;border-radius:16px;padding:5px;
+    box-shadow:0 14px 34px -22px rgba(47,42,51,.45);
+  }
+  .tab-slider{
+    position:absolute;top:5px;left:5px;
+    width:calc((100% - 10px)/4);height:calc(100% - 10px);
+    border-radius:12px;
+    transition:transform .3s cubic-bezier(.4,0,.2,1),background .3s;
+    pointer-events:none;
+  }
+  .tab-slider[data-tab="docs"]{background:linear-gradient(135deg,#F0B357,#E0952F);box-shadow:0 8px 18px -8px rgba(224,149,47,.75);}
+  .tab-slider[data-tab="mom"]{background:linear-gradient(135deg,#F0708B,#E85D75);box-shadow:0 8px 18px -8px rgba(232,93,117,.75);}
+  .tab-slider[data-tab="baby"]{background:linear-gradient(135deg,#57A6E4,#3E93D8);box-shadow:0 8px 18px -8px rgba(62,147,216,.75);}
+  .tab-slider[data-tab="other"]{background:linear-gradient(135deg,#9E90E3,#8B7BD8);box-shadow:0 8px 18px -8px rgba(139,123,216,.75);}
+  .tab{
+    position:relative;z-index:1;font:inherit;font-size:14px;font-weight:700;
+    color:var(--ink-2);background:none;border:0;border-radius:12px;
+    padding:10px 4px;cursor:pointer;letter-spacing:.03em;
+    transition:color .25s;display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .tab.active{color:#fff;}
+  .tab:not(.active):hover{color:var(--ink);}
+
+  /* ---------- Panels ---------- */
+  .panel{display:none;}
+  .panel.active{display:block;}
+  #panel-docs{--accent:var(--docs);--accent-soft:#FBF1E0;}
+  #panel-mom{--accent:var(--mom);--accent-soft:#FDEAEF;}
+  #panel-baby{--accent:var(--baby);--accent-soft:#E8F3FC;}
+  #panel-other{--accent:var(--other);--accent-soft:#F0EDFB;}
+
+  .card{
+    background:var(--card);border-radius:20px;
+    border:1px solid #FFF;padding:17px 16px 10px;margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(47,42,51,.04),0 14px 34px -24px rgba(47,42,51,.4);
+    animation:rise .42s cubic-bezier(.3,.7,.3,1) both;
+  }
+  .panel.active .card:nth-child(2){animation-delay:.05s;}
+  .panel.active .card:nth-child(3){animation-delay:.1s;}
+  .panel.active .card:nth-child(4){animation-delay:.15s;}
+  .panel.active .card:nth-child(5){animation-delay:.2s;}
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+  .card-head{display:flex;align-items:center;gap:11px;padding-bottom:12px;border-bottom:1px dashed var(--line);}
+  .card-icon{
+    width:38px;height:38px;flex:none;border-radius:12px;
+    display:grid;place-items:center;
+    background:var(--accent-soft);color:var(--accent);
+  }
+  .card-icon svg{width:20px;height:20px;}
+  .card-head h2{flex:1;font-size:16px;font-weight:800;letter-spacing:.02em;}
+  .cat-tag{
+    display:inline-block;margin-left:6px;vertical-align:1.5px;
+    font-size:11px;font-weight:700;color:var(--accent);
+    background:var(--accent-soft);border-radius:6px;padding:1px 7px;
+    letter-spacing:.02em;
+  }
+  .card-count{
+    font-size:12.5px;font-weight:700;color:var(--ink-3);
+    background:#F6F1ED;border-radius:999px;padding:3px 10px;
+    font-variant-numeric:tabular-nums;transition:all .25s;white-space:nowrap;
+  }
+  .card-count.full{background:#E9F7EF;color:#27944F;}
+
+  .items{list-style:none;}
+  .item{
+    display:flex;align-items:flex-start;gap:12px;
+    margin:0 -10px;padding:11px 10px;
+    border-bottom:1px solid #F8F3EF;border-radius:12px;
+    cursor:pointer;user-select:none;-webkit-user-select:none;
+    transition:background .15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .item:last-child{border-bottom:0;}
+  .item:hover{background:#FCF8F5;}
+  .item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .check{
+    width:22px;height:22px;flex:none;border-radius:50%;margin-top:1px;
+    border:1.8px solid #DCD3CC;background:#fff;
+    display:grid;place-items:center;
+    transition:all .18s cubic-bezier(.4,0,.2,1);
+  }
+  .check svg{width:11px;height:11px;color:#fff;opacity:0;transform:scale(.4);transition:all .18s cubic-bezier(.4,0,.2,1);}
+  .item.done .check{background:var(--accent);border-color:var(--accent);transform:scale(1.02);}
+  .item.done .check svg{opacity:1;transform:scale(1);}
+  .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .title-row{display:flex;align-items:center;gap:10px;}
+  .name{flex:1;min-width:0;font-size:15px;line-height:1.45;transition:color .2s;}
+  .item.done .name{color:var(--ink-3);text-decoration:line-through;text-decoration-color:rgba(168,160,171,.6);}
+  .desc{font-size:12.5px;color:var(--ink-3);line-height:1.6;transition:opacity .2s;}
+  .item.done .desc{opacity:.5;}
+  .qty{
+    flex:none;font-size:12.5px;font-weight:700;
+    color:var(--accent);background:var(--accent-soft);
+    border-radius:999px;padding:3px 10px;white-space:nowrap;
+    font-variant-numeric:tabular-nums;transition:opacity .2s;
+  }
+  .item.done .qty{opacity:.4;}
+  .info-item{display:flex;align-items:flex-start;gap:11px;padding:10px 2px;border-bottom:1px solid #F8F3EF;}
+  .info-item:last-child{border-bottom:0;}
+  .info-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none;margin-top:8px;}
+  .info-item .name{font-weight:700;font-size:14.5px;}
+  .info-item .desc{color:var(--ink-2);}
+
+  .card-note{
+    display:flex;gap:8px;align-items:flex-start;
+    margin-top:12px;padding:9px 12px;border-radius:12px;
+    background:#FFF9EC;border:1px solid #F6E6C6;
+    font-size:13px;color:#8A6A20;line-height:1.5;
+  }
+  .note-tag{
+    flex:none;font-size:11px;font-weight:800;color:#D9930D;
+    background:#FCEFCF;border-radius:6px;padding:1px 6px;margin-top:1px;
+  }
+
+  /* ---------- Footer ---------- */
+  .tips{
+    margin-top:26px;background:#fff;border-radius:20px;
+    border:1px solid #FFF;padding:20px 20px 16px;
+    box-shadow:0 1px 2px rgba(47,42,51,.04),0 14px 34px -24px rgba(47,42,51,.4);
+  }
+  .tips h2{font-size:15px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .tips h2::before{content:"";width:4px;height:15px;border-radius:2px;background:linear-gradient(#F0708B,#8B7BD8);}
+  .tips ol{list-style:none;display:grid;gap:10px;}
+  .tips li{
+    font-size:13.5px;color:var(--ink-2);line-height:1.65;
+    padding-left:24px;position:relative;
+  }
+  .tips li::before{
+    content:attr(data-i);position:absolute;left:0;top:1px;
+    width:17px;height:17px;border-radius:50%;
+    background:#F6F1ED;color:var(--ink-2);
+    font-size:10.5px;font-weight:800;
+    display:grid;place-items:center;
+  }
+  .tips strong{color:var(--mom);font-weight:800;}
+
+  /* ---------- Desktop ---------- */
+  @media (min-width:880px){
+    .page{padding-top:44px;}
+    .panel.active{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:16px;align-items:start;
+    }
+    .panel.active .card{margin-bottom:0;animation-delay:0s;animation-name:rise;}
+    #panel-docs.active{grid-template-columns:minmax(0,1fr);max-width:520px;}
+  }
+
+  .print-head{display:none;}
+  .progress-actions{display:flex;align-items:center;gap:8px;}
+  .print-btn{
+    font:inherit;font-size:12px;font-weight:700;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,#F0708B,#8B7BD8 90%);
+    border:0;border-radius:999px;padding:4px 13px;letter-spacing:.02em;
+    box-shadow:0 6px 14px -8px rgba(139,123,216,.9);
+    transition:transform .15s,box-shadow .15s;
+  }
+  .print-btn:hover{transform:translateY(-1px);box-shadow:0 9px 18px -8px rgba(139,123,216,1);}
+  .print-btn:active{transform:translateY(0);}
+
+  /* ---------- A4 打印 ---------- */
+  @page{size:A4 portrait;margin:8mm 9mm;}
+
+  @media print{
+    html,body{background:#fff !important;color:#111;}
+    body{font-size:9pt;line-height:1.5;}
+    .page{max-width:none;margin:0;padding:0;}
+
+    .tabs-wrap,.hero,.print-btn,#resetBtn,.progress-wrap,.progress-actions{display:none !important;}
+
+    /* 页眉 */
+    .print-head{
+      display:flex !important;align-items:flex-end;justify-content:space-between;gap:6mm;
+      padding-bottom:2.2mm;margin-bottom:3.2mm;border-bottom:1.8pt solid #111;
+    }
+    .print-title{font-size:17pt;font-weight:800;letter-spacing:.1em;line-height:1.1;}
+    .print-sub{font-size:7.3pt;color:#555;text-align:right;line-height:1.55;}
+
+    /* 两栏 */
+    .panels{column-count:2;column-gap:6mm;}
+    .panel{display:block !important;}
+    .card{
+      break-inside:avoid;page-break-inside:avoid;
+      border:0.6pt solid #cfcfcf;border-radius:1.2mm;
+      padding:1.9mm 2.4mm 1.3mm;margin:0 0 2.3mm;
+      box-shadow:none !important;animation:none !important;
+    }
+    .panel.active .card{animation:none !important;}
+
+    .card-head{gap:0;padding-bottom:0.9mm;margin-bottom:0.3mm;border-bottom:0.6pt solid #e4e4e4;}
+    .card-icon,.card-count{display:none !important;}
+    .card-head h2{font-size:9.1pt;letter-spacing:.02em;}
+    .cat-tag{
+      display:inline-block;margin-left:1.5mm;vertical-align:0.4mm;
+      font-size:6.2pt;font-weight:700;color:#333;
+      border:0.5pt solid #999;border-radius:0.7mm;
+      padding:0.2mm 1.2mm;background:none !important;
+    }
+
+    .item{
+      align-items:flex-start;gap:1.9mm;
+      margin:0;padding:1.4mm 0;border-radius:0;cursor:default;
+      background:none !important;
+    }
+    .check{
+      width:3.4mm;height:3.4mm;border-radius:0.5mm;margin-top:0.7mm;
+      border:0.7pt solid #666;background:#fff !important;transform:none !important;
+    }
+    .check svg{display:none !important;}
+    .item.done .check{background:#fff !important;border-color:#666 !important;}
+    .item.done .name{color:#111 !important;text-decoration:none !important;}
+    .item.done .desc{opacity:1 !important;}
+
+    .body{gap:0.3mm;}
+    .name{font-size:8.6pt;line-height:1.38;}
+    .desc{font-size:6.9pt;line-height:1.55;color:#555;}
+    .qty{display:none !important;}
+
+    .card-note{
+      margin:1.1mm 0 0.3mm;padding:1mm 1.5mm;border-radius:0.8mm;
+      background:#fff !important;border:0.5pt dashed #c6c6c6;
+      font-size:6.8pt;color:#555;line-height:1.5;
+    }
+    .note-tag{display:none;}
+
+    .info-item{padding:1.2mm 0;gap:1.7mm;}
+    .info-dot{width:1.3mm;height:1.3mm;margin-top:1.3mm;background:#888 !important;}
+    .info-item .name{font-size:8.2pt;}
+    .info-item .desc{font-size:6.9pt;color:#444;}
+
+    /* 底部建议 */
+    .tips{
+      margin-top:2.2mm;padding:2mm 0 0;border:0;border-top:0.6pt solid #ddd;
+      background:none !important;box-shadow:none !important;border-radius:0;
+    }
+    .tips h2{font-size:8.3pt;margin-bottom:1mm;}
+    .tips h2::before{display:none;}
+    .tips ol{gap:0.6mm;}
+    .tips li{font-size:6.9pt;color:#555;line-height:1.5;padding-left:3.5mm;}
+    .tips li::before{display:none;}
+    .tips strong{color:#111 !important;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="print-head">
+    <div class="print-title">待产包清单</div>
+    <div class="print-sub">自用整理<br>打印日期 <span id="printDate"></span></div>
+  </div>
+
+  <header class="hero">
+    <div class="eyebrow"><span class="dot"></span>自用整理</div>
+    <h1>待产包<em>清单</em></h1>
+    <p class="lede">按分类打包，宝爸全程参与打包并熟悉每件物品的用途，临产时从容不慌。</p>
+    <div class="progress-wrap">
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="progress-meta">
+        <span id="totalText">已备 0 / 0</span>
+        <div class="progress-actions">
+          <button id="resetBtn" type="button">清空勾选</button>
+          <button id="printBtn" type="button" class="print-btn">打印 A4 清单</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs-wrap">
+    <nav class="tabs" role="tablist" aria-label="待产包分类">
+      <span class="tab-slider" data-tab="mom" style="transform:translateX(100%)"></span>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="docs">证件类</button>
+      <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="mom">妈妈篇</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="baby">宝宝篇</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="other">其他</button>
+    </nav>
+  </div>
+
+  <main class="panels">
+    <section class="panel" id="panel-docs" role="tabpanel"></section>
+    <section class="panel active" id="panel-mom" role="tabpanel"></section>
+    <section class="panel" id="panel-baby" role="tabpanel"></section>
+    <section class="panel" id="panel-other" role="tabpanel"></section>
+  </main>
+
+  <footer class="tips">
+    <h2>打包建议</h2>
+    <ol>
+      <li data-i="1">建议按照分类打包，且<strong>宝爸必须参与待产包打包</strong>，并熟悉所有物品及其用途，避免在医院临时翻找，手忙脚乱，耽误时间。</li>
+      <li data-i="2">可以根据自己生活习惯增加物品，此清单仅供参考。</li>
+    </ol>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.6l5 5 10-11"/></svg>';
+
+  var ICONS = {
+    idcard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.6" cy="10.6" r="1.7"/><path d="M5.8 15.6c.6-1.5 1.6-2.2 2.8-2.2s2.2.7 2.8 2.2"/><path d="M14.2 9.8h3.6M14.2 13.4h3.6"/></svg>',
+    bag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9h12l-1 10.3a2 2 0 0 1-2 1.7H9a2 2 0 0 1-2-1.7L6 9z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>',
+    cross:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.8v8.4M7.8 12h8.4"/></svg>',
+    bed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7"/><path d="M3 15.8h18"/><path d="M6 10V7.6A1.6 1.6 0 0 1 7.6 6h8.8A1.6 1.6 0 0 1 18 7.6V10"/><circle cx="7.6" cy="13" r="1"/></svg>',
+    baby:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.6" r="3.6"/><path d="M5.4 20c.9-3.3 3.4-5.1 6.6-5.1s5.7 1.8 6.6 5.1"/><path d="M10.5 7.4h.01M13.5 7.4h.01M10.9 9.2c.7.6 1.5.6 2.2 0"/></svg>',
+    bottle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.4 8.4h5.2V18a2 2 0 0 1-2 2h-1.2a2 2 0 0 1-2-2V8.4z"/><path d="M10.4 8.4V6a1.6 1.6 0 0 1 1.6-1.6A1.6 1.6 0 0 1 13.6 6v2.4"/><path d="M9.4 12.6h5.2"/></svg>',
+    star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5l2.3 4.7 5.2.75-3.75 3.65.9 5.15L12 16.3l-4.65 2.45.9-5.15L4.5 9.95l5.2-.75z"/></svg>',
+    heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3l-1.1-1C6 15.1 3 12.4 3 9.1 3 6.4 5.1 4.3 7.8 4.3c1.6 0 3.1.7 4.2 2 1.1-1.3 2.6-2 4.2-2 2.7 0 4.8 2.1 4.8 4.8 0 3.3-3 6-7.9 10.2l-1.1 1z"/></svg>',
+    alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.6v5.4"/><path d="M12 16.4h.01"/></svg>'
+  };
+
+  var DATA = [
+    {
+      tab:'docs', id:'docs', icon:'idcard', title:'证件准备',
+      note:'建议多复印几份备用。',
+      items:[
+        { n:'夫妻双方身份证原件及复印件' },
+        { n:'产检本' },
+        { n:'社保卡' }
+      ]
+    },
+    {
+      tab:'mom', id:'care', icon:'heart', title:'产褥期护理',
+      items:[
+        { n:'计量型卫生巾', d:'这是重中之重！产后头几天护士需要用它来观察出血量，医院有卖但比较贵，建议自己多备一包带过去。' },
+        { n:'产褥垫', d:'铺在床上防止弄脏床单，内检和产后排恶露时都会用到，建议带20片左右60×90cm尺寸的。' },
+        { n:'一次性内裤', d:'产后恶露多，换洗频繁，一次性内裤非常方便。多带几条，用完即扔。' },
+        { n:'私处冲洗器', d:'产后不能马上洗澡，用它冲洗会非常舒服，也能保持清洁，是顺产妈妈的"续命神器"。' },
+        { n:'超长夜用卫生巾', d:'计量型卫生巾用完后，恶露量减少时就可以换上它。' }
+      ]
+    },
+    {
+      tab:'mom', id:'daily', icon:'bag', title:'日常与衣物',
+      items:[
+        { n:'带吸管的水杯', d:'产后卧床喝水必备，能省不少力气。' },
+        { n:'洗漱用品', d:'牙刷、牙膏、洗面奶等，虽然医院可能提供基础款，但用自己的更习惯。' },
+        { n:'出院服', d:'准备一套宽松舒适、方便穿脱的睡衣和外套，别忘了月子帽和袜子，防风保暖。' },
+        { n:'防滑拖鞋', d:'在病房和卫生间走动时穿，安全方便。' },
+        { n:'吸奶器', d:'虽然不是必需品，但备着可以应对开奶或涨奶的紧急情况。' }
+      ]
+    },
+    {
+      tab:'baby', id:'wear', icon:'baby', title:'衣物与穿戴',
+      items:[
+        { n:'52码连体衣/半背衣', d:'连体衣比分体衣更方便，不容易勒到宝宝肚子。准备3-4套换洗即可。' },
+        { n:'NB码纸尿裤', d:'新生儿一天要用8-10片，住院期间带一包就够了。' },
+        { n:'包被/包单', d:'根据季节准备，夏天用纱布浴巾也可以，主要用来包裹和保暖宝宝。' },
+        { n:'胎帽、袜子', d:'各准备1-2个，给宝宝保暖。' }
+      ]
+    },
+    {
+      tab:'baby', id:'feed', icon:'bottle', title:'喂养与清洁',
+      items:[
+        { n:'奶瓶+小罐奶粉', d:'母乳可能不会马上下来，备着以防万一。' },
+        { n:'棉柔巾/云柔巾', d:'给宝宝擦脸、擦屁屁。沾温水用比湿巾更温和，消耗量很大，可以多带几包。' },
+        { n:'折叠小盆', d:'1-2个，给宝宝专门用来洗屁屁。' },
+        { n:'护臀膏', d:'每次换尿布时涂抹，有效预防红屁屁。' }
+      ]
+    },
+    {
+      tab:'other', id:'provided', icon:'cross', kind:'info', title:'医院会提供',
+      note:'了解医院提供什么，可以避免重复准备，精简行李。',
+      items:[
+        { n:'住院服', d:'医院会提供"紫色裤子+花朵上衣"的住院服，并且每天更换干净的。' },
+        { n:'基础待产包', d:'普通病房会提供包含产妇卫生巾、产褥垫、一次性内裤、宝宝尿片、洗脸巾等的基础待产包。' },
+        { n:'病房设施', d:'病房内有饮水机（提供冷热水）、奶瓶消毒柜、妈妈和宝宝用的盆、牙刷牙膏等。' }
+      ]
+    },
+    {
+      tab:'other', id:'notice', icon:'alert', kind:'info', title:'重要提醒',
+      items:[
+        { n:'证件准备', d:'夫妻双方身份证原件及复印件、产检本、社保卡等，建议多复印几份备用。' },
+        { n:'关于马桶垫', d:'有妈妈提到，普通病房的马桶有自动更换膜套的装置，可能用不上一次性马桶垫。' },
+        { n:'关于刀纸', d:'很多过来人表示在宝安妇幼生产用不上刀纸，可以不用带。' },
+        { n:'病房环境', d:'普通三人间可能会有喧嚣嘈杂，特别是晚上，如果宝宝或家属哭闹会影响休息，要有心理准备。' }
+      ]
+    },
+    {
+      tab:'other', id:'tips', icon:'star', kind:'info', title:'打包核心 TIPS',
+      items:[
+        { n:'证件类', d:'身份证、社保卡、产检本等，务必放在最方便拿取的地方。' },
+        { n:'产房专用', d:'将进产房要用的东西（如计量卫生巾、功能饮料、宝宝衣物）单独打包。' },
+        { n:'精简为王', d:'医院有食堂和便利店，很多东西可以现买，不必一次带太多。' }
+      ]
+    }
+  ];
+
+  var STORE_KEY = 'bao-an-hospital-bag-v4';
+  var TAB_ORDER = ['docs', 'mom', 'baby', 'other'];
+  var CAT_LABEL = { docs:'证件', mom:'妈妈', baby:'宝宝', other:'其他' };
+
+  var ALL_KEYS = [];
+  DATA.forEach(function(card){
+    if (card.kind === 'info') return;
+    card.items.forEach(function(_, i){ ALL_KEYS.push(card.tab + ':' + card.id + ':' + i); });
+  });
+
+  var state;
+  try {
+    state = new Set((JSON.parse(localStorage.getItem(STORE_KEY) || '[]')).filter(function(k){
+      return ALL_KEYS.indexOf(k) !== -1;
+    }));
+  } catch (e) { state = new Set(); }
+
+  var panels = {
+    docs: document.getElementById('panel-docs'),
+    mom: document.getElementById('panel-mom'),
+    baby: document.getElementById('panel-baby'),
+    other: document.getElementById('panel-other')
+  };
+
+  function cardHTML(card){
+    var isInfo = card.kind === 'info';
+    var items = card.items.map(function(it, i){
+      if (isInfo){
+        return '<li class="info-item">'
+          + '<span class="info-dot"></span>'
+          + '<span class="body">'
+          + '<span class="name">' + it.n + '</span>'
+          + (it.d ? '<span class="desc">' + it.d + '</span>' : '')
+          + '</span>'
+          + '</li>';
+      }
+      var k = card.tab + ':' + card.id + ':' + i;
+      var done = state.has(k);
+      return '<li class="item' + (done ? ' done' : '') + '" data-key="' + k + '" role="checkbox" aria-checked="' + done + '" tabindex="0">'
+        + '<span class="check">' + TICK + '</span>'
+        + '<span class="body">'
+        + '<span class="title-row">'
+        + '<span class="name">' + it.n + '</span>'
+        + (it.q ? '<span class="qty">' + it.q + '</span>' : '')
+        + '</span>'
+        + (it.d ? '<span class="desc">' + it.d + '</span>' : '')
+        + '</span>'
+        + '</li>';
+    }).join('');
+
+    return '<article class="card' + (isInfo ? ' info-card' : '') + '" data-card="' + card.tab + ':' + card.id + '">'
+      + '<header class="card-head">'
+      + '<span class="card-icon">' + ICONS[card.icon] + '</span>'
+      + '<h2>' + card.title + '<span class="cat-tag">' + CAT_LABEL[card.tab] + '</span></h2>'
+      + (isInfo ? '' : '<span class="card-count"></span>')
+      + '</header>'
+      + '<ul class="items">' + items + '</ul>'
+      + (card.note ? '<p class="card-note"><span class="note-tag">提示</span><span>' + card.note + '</span></p>' : '')
+      + '</article>';
+  }
+
+  DATA.forEach(function(card){
+    panels[card.tab].insertAdjacentHTML('beforeend', cardHTML(card));
+  });
+
+  var fillEl = document.getElementById('fill');
+  var totalTextEl = document.getElementById('totalText');
+
+  function syncAll(){
+    document.querySelectorAll('.card:not(.info-card)').forEach(function(cardEl){
+      var parts = cardEl.dataset.card.split(':');
+      var tab = parts[0], id = parts[1];
+      var card = null;
+      for (var i = 0; i < DATA.length; i++){
+        if (DATA[i].tab === tab && DATA[i].id === id){ card = DATA[i]; break; }
+      }
+      if (!card) return;
+      var done = 0;
+      card.items.forEach(function(_, i){
+        if (state.has(tab + ':' + id + ':' + i)) done++;
+      });
+      var countEl = cardEl.querySelector('.card-count');
+      countEl.textContent = done + '/' + card.items.length;
+      countEl.classList.toggle('full', done === card.items.length);
+    });
+
+    var doneTotal = 0;
+    ALL_KEYS.forEach(function(k){ if (state.has(k)) doneTotal++; });
+    fillEl.style.width = (ALL_KEYS.length ? (doneTotal / ALL_KEYS.length * 100) : 0) + '%';
+    totalTextEl.textContent = '已备 ' + doneTotal + ' / ' + ALL_KEYS.length;
+  }
+
+  function persist(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(state))); } catch (e) {}
+  }
+
+  function toggleItem(el){
+    var k = el.dataset.key;
+    var done;
+    if (state.has(k)){ state.delete(k); done = false; }
+    else { state.add(k); done = true; }
+    el.classList.toggle('done', done);
+    el.setAttribute('aria-checked', String(done));
+    persist();
+    syncAll();
+  }
+
+  document.querySelectorAll('.panel').forEach(function(p){
+    p.addEventListener('click', function(e){
+      var item = e.target.closest('.item');
+      if (item) toggleItem(item);
+    });
+  });
+
+  document.addEventListener('keydown', function(e){
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('item')){
+      e.preventDefault();
+      toggleItem(e.target);
+    }
+  });
+
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var slider = document.querySelector('.tab-slider');
+
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tab = btn.dataset.tab;
+      var idx = TAB_ORDER.indexOf(tab);
+      tabButtons.forEach(function(b){
+        var on = (b === btn);
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      TAB_ORDER.forEach(function(t){
+        panels[t].classList.toggle('active', t === tab);
+      });
+      slider.dataset.tab = tab;
+      slider.style.transform = 'translateX(' + (idx * 100) + '%)';
+      if (window.scrollY > 260) window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (!state.size) return;
+    if (!window.confirm('确定清空所有勾选吗？')) return;
+    state.clear();
+    persist();
+    document.querySelectorAll('.item.done').forEach(function(el){
+      el.classList.remove('done');
+      el.setAttribute('aria-checked', 'false');
+    });
+    syncAll();
+  });
+
+  function fillPrintDate(){
+    var d = new Date();
+    var mm = d.getMonth() + 1, dd = d.getDate();
+    var el = document.getElementById('printDate');
+    if (el) el.textContent = d.getFullYear() + '-' + (mm < 10 ? '0' + mm : mm) + '-' + (dd < 10 ? '0' + dd : dd);
+  }
+  fillPrintDate();
+  window.addEventListener('beforeprint', fillPrintDate);
+  document.getElementById('printBtn').addEventListener('click', function(){
+    fillPrintDate();
+    window.print();
+  });
+
+  syncAll();
+})();
+</script>
+</body>
+</html>

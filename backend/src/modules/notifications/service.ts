@@ -4,12 +4,14 @@ import { createUlid } from '../../lib/ids.js';
 export type NotificationType =
   | 'DISH_POOL_UPDATED'
   | 'ORDER_SUBMITTED'
-  | 'ORDER_STATUS_CHANGED'
-  | 'CHANGE_REQUIRED'
-  | 'ORDER_CANCELLED'
   | 'ORDER_MODIFIED'
+  | 'ORDER_CANCELLED'
+  | 'ORDER_LOCKED'
+  | 'MEAL_RESULT_MARKED'
   | 'MISSING_ORDER'
-  | 'SERVED_OVERDUE';
+  | 'DISH_IMAGE_UPDATED';
+
+export type NotificationEntityType = 'DISH' | 'DISH_TYPE' | 'DISH_IMAGE' | 'ORDER' | 'MEAL';
 
 export type NotificationInput = {
   familyId: string;
@@ -17,16 +19,17 @@ export type NotificationInput = {
   type: NotificationType;
   title: string;
   body: string;
-  entityType?: 'DISH' | 'DISH_TYPE' | 'ORDER' | 'MEAL';
+  entityType?: NotificationEntityType;
   entityId?: string;
   dedupeKey: string;
   now: string;
-  recipientRole?: 'ADMIN' | 'DINER';
+  recipientRole?: 'ADMIN' | 'MEMBER';
+  recipientMemberId?: string;
 };
 
 function settingKey(type: NotificationType): 'dishPoolUpdates' | 'orderUpdates' | 'reminders' {
-  if (type === 'DISH_POOL_UPDATED') return 'dishPoolUpdates';
-  if (type === 'MISSING_ORDER' || type === 'SERVED_OVERDUE') return 'reminders';
+  if (type === 'DISH_POOL_UPDATED' || type === 'DISH_IMAGE_UPDATED') return 'dishPoolUpdates';
+  if (type === 'MISSING_ORDER' || type === 'ORDER_LOCKED') return 'reminders';
   return 'orderUpdates';
 }
 
@@ -41,12 +44,19 @@ function isEnabled(settingsJson: string, type: NotificationType): boolean {
 }
 
 export function notifyFamily(database: DatabaseHandle, input: NotificationInput): void {
-  const recipients = database.sqlite.prepare(`
-    SELECT id, notification_settings_json AS notificationSettingsJson
-    FROM members
-    WHERE family_id = ? AND active = 1 AND (? IS NULL OR id <> ?)
-      AND (? IS NULL OR role = ?)
-  `).all(input.familyId, input.actorMemberId ?? null, input.actorMemberId ?? null, input.recipientRole ?? null, input.recipientRole ?? null) as Array<{ id: string; notificationSettingsJson: string }>;
+  const recipients = input.recipientMemberId
+    ? database.sqlite.prepare(`
+        SELECT id, notification_settings_json AS notificationSettingsJson
+        FROM members
+        WHERE family_id = ? AND active = 1 AND id = ?
+          AND (? IS NULL OR id <> ?)
+      `).all(input.familyId, input.recipientMemberId, input.actorMemberId ?? null, input.actorMemberId ?? null) as Array<{ id: string; notificationSettingsJson: string }>
+    : database.sqlite.prepare(`
+        SELECT id, notification_settings_json AS notificationSettingsJson
+        FROM members
+        WHERE family_id = ? AND active = 1 AND (? IS NULL OR id <> ?)
+          AND (? IS NULL OR role = ?)
+      `).all(input.familyId, input.actorMemberId ?? null, input.actorMemberId ?? null, input.recipientRole ?? null, input.recipientRole ?? null) as Array<{ id: string; notificationSettingsJson: string }>;
 
   const insert = database.sqlite.prepare(`
     INSERT OR IGNORE INTO notifications
@@ -68,10 +78,10 @@ export function writeAuditLog(
 ): void {
   database.sqlite.prepare(`
     INSERT INTO audit_logs
-      (id, family_id, actor_member_id, action, entity_type, entity_id, summary_json, request_id, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, family_id, actor_member_id, action, entity_type, entity_id, summary_json, request_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     createUlid(), input.familyId, input.actorMemberId, input.action, input.entityType, input.entityId,
-    JSON.stringify(input.summary), input.requestId, input.now, input.now
+    JSON.stringify(input.summary), input.requestId, input.now
   );
 }

@@ -2,20 +2,18 @@ import { z } from 'zod';
 
 const mealType = z.enum(['breakfast', 'lunch', 'dinner']);
 const textList = z.array(z.string().trim().min(1).max(30)).max(30);
-const imageUrl = z.string().regex(/^\/uploads\/[A-Za-z0-9_./-]+\.webp$/).nullable();
+const dishImageId = z.string().trim().min(1).max(40);
 const dishOption = z.object({ id: z.string().trim().min(1).max(50), name: z.string().trim().min(1).max(30), type: z.enum(['ADD', 'REMOVE']) }).strict();
 
 const dishFields = {
   name: z.string().trim().min(1).max(50),
-  imageUrl,
+  imageId: dishImageId.nullable(),
   description: z.string().trim().max(200),
   ingredients: textList,
   tasteTags: textList,
   nutritionTags: textList,
   applicableMeals: z.array(mealType).min(1).max(3),
   dishTypeIds: z.array(z.string().trim().min(1).max(40)).min(1).max(20),
-  defaultServing: z.union([z.literal(1), z.literal(2)]),
-  servingNote: z.string().trim().max(100),
   options: z.array(dishOption).max(20),
   prepMinutes: z.number().int().min(1).max(600).nullable(),
   displayOrder: z.number().int().min(0),

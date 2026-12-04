@@ -3,22 +3,21 @@ import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import pino from 'pino';
-import pinoHttp from 'pino-http';
+import { pinoHttp } from 'pino-http';
 import type { AppEnv } from './config/env.js';
 import type { DatabaseHandle } from './db/client.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createOriginGuard } from './middleware/originGuard.js';
 import { requestId } from './middleware/requestId.js';
 import { AppError } from './lib/errors.js';
-import { createAuthRouter } from './modules/auth/routes.js';
+import { createAuthRouter, requireMember } from './modules/auth/routes.js';
 import { createDishTypeRouter } from './modules/dishTypes/routes.js';
 import { createDishRouter } from './modules/dishes/routes.js';
+import { createDishImageRouter } from './modules/dishImages/routes.js';
 import { createOrderRouter } from './modules/orders/routes.js';
 import { createNotificationRouter } from './modules/notifications/routes.js';
 import { createReviewRouter } from './modules/reviews/routes.js';
 import { createDashboardRouter } from './modules/dashboard/routes.js';
-import { createUploadRouter } from './modules/uploads/routes.js';
-import { requireMember } from './modules/auth/routes.js';
 import { openApiDocument } from './openapi/document.js';
 
 export interface AppDependencies {
@@ -62,15 +61,15 @@ export function createApp({ env, database }: AppDependencies) {
   app.use('/api/v1/setup', sensitiveLimit);
   app.use('/api/v1/auth/join', sensitiveLimit);
   app.use('/api/v1/auth/admin/access', sensitiveLimit);
-  app.use('/api/v1/uploads/images', uploadLimit);
+  app.use('/api/v1/dish-images', uploadLimit);
   app.use('/api/v1', createAuthRouter(database, env));
   app.use('/api/v1', createDishTypeRouter(database, env));
   app.use('/api/v1', createDishRouter(database, env));
+  app.use('/api/v1', createDishImageRouter(database, env));
   app.use('/api/v1', createOrderRouter(database, env));
   app.use('/api/v1', createNotificationRouter(database, env));
   app.use('/api/v1', createReviewRouter(database, env));
   app.use('/api/v1', createDashboardRouter(database, env));
-  app.use('/api/v1', createUploadRouter(database, env));
 
   app.get('/health/live', (_req, res) => {
     res.status(200).json({ data: { status: 'ok' }, meta: { requestId: res.locals.requestId } });

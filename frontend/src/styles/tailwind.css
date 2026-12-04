@@ -1,0 +1,35 @@
+/* Tailwind 4 入口与 CSS Layer 顺序（spec.md §3）：
+   theme -> base -> antd -> components -> utilities
+   Ant Design 通过 StyleProvider layer 注入 antd 层，保证 Tailwind utility
+   可预测且不破坏组件内部样式。 */
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss';
+
+/* 页面级设计 token（H5-UI-UX-Design.md §2）。
+   @theme 中的 --color-* 会同时生成 Tailwind utility（bg-brand、text-ink…）与
+   CSS 变量（--color-brand），供 app.css 与 Ant Design theme 共用。 */
+@theme {
+  --color-canvas: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f1f2ee;
+  --color-ink: #202521;
+  --color-ink-muted: #56605a;
+  --color-line: #dde3dd;
+  --color-brand: #b94f3c;
+  --color-brand-soft: #f9e8e4;
+  --color-brand-ink: #8f2d1c;
+  /* 状态语义（三类信息独立表达，不混用色系） */
+  --color-success: #2f7650;
+  --color-placed: #a86619;
+  --color-locked: #6b7280;
+  --color-danger: #b93832;
+
+  --radius-card: 8px;
+  --radius-control: 8px;
+}
+
+/* 底部安全区工具类（H5-UI-UX-Design.md §6）：固定栏必须预留 iPhone 底部横条。 */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

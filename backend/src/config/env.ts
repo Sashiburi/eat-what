@@ -13,7 +13,8 @@ const envSchema = z.object({
   INVITE_HMAC_SECRET: z.string().min(32),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info')
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  ALLOW_INSECURE_HTTP: z.enum(['0', '1']).default('0')
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -29,8 +30,10 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): AppEnv {
     throw new Error('SESSION_SECRET and INVITE_HMAC_SECRET must be different');
   }
 
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.PUBLIC_BASE_URL.startsWith('http://')) {
-    throw new Error('PUBLIC_BASE_URL must use HTTPS in production');
+  if (parsed.data.NODE_ENV === 'production'
+    && parsed.data.PUBLIC_BASE_URL.startsWith('http://')
+    && parsed.data.ALLOW_INSECURE_HTTP === '0') {
+    throw new Error('PUBLIC_BASE_URL must use HTTPS in production (set ALLOW_INSECURE_HTTP=1 only for IP+HTTP private deployments)');
   }
 
   return parsed.data;

@@ -26,7 +26,16 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...validEnv, INVITE_HMAC_SECRET: validEnv.SESSION_SECRET })).toThrow('must be different');
   });
 
-  it('requires HTTPS in production', () => {
+  it('requires HTTPS in production by default', () => {
     expect(() => loadEnv({ ...validEnv, NODE_ENV: 'production' })).toThrow('HTTPS');
+  });
+
+  it('allows production HTTP only with the explicit insecure flag', () => {
+    const env = loadEnv({ ...validEnv, NODE_ENV: 'production', ALLOW_INSECURE_HTTP: '1' });
+    expect(env.ALLOW_INSECURE_HTTP).toBe('1');
+  });
+
+  it('still rejects production HTTP when the insecure flag is disabled', () => {
+    expect(() => loadEnv({ ...validEnv, NODE_ENV: 'production', ALLOW_INSECURE_HTTP: '0' })).toThrow('HTTPS');
   });
 });

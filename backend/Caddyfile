@@ -1,7 +1,30 @@
-{$DOMAIN} {
-  encode gzip
-  request_body {
-    max_size 6MB
-  }
-  reverse_proxy app:3000
+# 站点地址（spec.md §2.3）：
+# - IP + HTTP 模式：.env 设置 SITE_ADDRESS=:8080（监听 8080，纯 HTTP）
+# - 域名 + HTTPS 模式：.env 设置 SITE_ADDRESS=eat.example.com（Caddy 自动申请证书）
+# 注意：不要在此处内联默认值（空值会解析成无效地址，导致容器重启循环）。
+{$SITE_ADDRESS} {
+	encode gzip
+	request_body {
+		max_size 6MB
+	}
+
+	# 带内容哈希的构建产物可长期缓存；index.html 不缓存（保证发版即时生效）
+	@hashedAssets path /assets/*
+	header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
+
+	# API 与上传文件转发到应用容器
+	handle /api/* {
+		reverse_proxy app:3000
+	}
+
+	handle /uploads/* {
+		reverse_proxy app:3000
+	}
+
+	# 前端 SPA：静态文件优先，未命中回退 index.html（支持 /orders/:id 等前端路由直达）
+	handle {
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
 }

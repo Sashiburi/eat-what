@@ -17,7 +17,8 @@ const env: AppEnv = {
   INVITE_HMAC_SECRET: 'c'.repeat(32),
   SESSION_TTL_DAYS: 30,
   TRUST_PROXY: 0,
-  LOG_LEVEL: 'silent'
+  LOG_LEVEL: 'silent',
+  ALLOW_INSECURE_HTTP: '0'
 };
 
 const database = createDatabase(env);

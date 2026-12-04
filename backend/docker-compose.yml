@@ -17,6 +17,11 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   caddy:
     image: caddy:2-alpine
@@ -25,14 +30,25 @@ services:
       app:
         condition: service_healthy
     ports:
-      - "80:80"
-      - "443:443"
+      # IP+HTTP 私有部署模式（默认）：非标端口规避未备案 80/443 拦截
+      - "8080:8080"
+      # 域名+HTTPS 模式改为以下两行（并在 .env 设置 SITE_ADDRESS=你的域名）：
+      # - "80:80"
+      # - "443:443"
     environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      # 默认 :8080（IP+HTTP 直访）；域名+HTTPS 模式在 .env 设置 SITE_ADDRESS=你的域名
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8080}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # 前端构建产物（本地 `npm run build` 后上传到该目录，SPA 由 Caddy 静态托管）
+      - ./frontend-dist:/srv/frontend:ro
       - caddy-data:/data
       - caddy-config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   app-data:

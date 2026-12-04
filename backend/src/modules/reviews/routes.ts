@@ -18,8 +18,8 @@ export function createReviewRouter(database: DatabaseHandle, env: AppEnv): Route
   router.get('/orders/:orderId/review', authenticated, (req, res, next) => {
     try {
       const current = currentMember(res);
-      const order = database.sqlite.prepare('SELECT id, member_id AS memberId, status FROM orders WHERE id = ? AND family_id = ?').get(req.params.orderId, current.familyId) as { id: string; memberId: string; status: string } | undefined;
-      if (!order || (current.role === 'DINER' && order.memberId !== current.id)) throw new AppError(404, 'NOT_FOUND', '订单不存在');
+      const order = database.sqlite.prepare('SELECT id, member_id AS memberId FROM orders WHERE id = ? AND family_id = ?').get(req.params.orderId, current.familyId) as { id: string; memberId: string } | undefined;
+      if (!order || (current.role !== 'ADMIN' && order.memberId !== current.id)) throw new AppError(404, 'NOT_FOUND', '订单不存在');
       const review = database.sqlite.prepare('SELECT id, taste_score AS tasteScore, satiety, eat_again AS eatAgain, comment, created_at AS createdAt, updated_at AS updatedAt FROM meal_reviews WHERE order_id = ?').get(req.params.orderId) as Record<string, unknown> | undefined;
       respond(res, review ? { ...review, eatAgain: Boolean(review.eatAgain) } : null);
     } catch (error) { next(error); }
@@ -28,11 +28,11 @@ export function createReviewRouter(database: DatabaseHandle, env: AppEnv): Route
   router.put('/orders/:orderId/review', authenticated, (req, res, next) => {
     try {
       const current = currentMember(res);
-      if (current.role !== 'DINER') throw new AppError(403, 'FORBIDDEN', '仅孕妇可以提交评价');
       const input = reviewSchema.parse(req.body) as ReviewInput;
-      const order = database.sqlite.prepare('SELECT id, status, member_id AS memberId, completed_at AS completedAt FROM orders WHERE id = ? AND family_id = ?').get(req.params.orderId, current.familyId) as { id: string; status: string; memberId: string; completedAt: string | null } | undefined;
+      const order = database.sqlite.prepare('SELECT id, status, member_id AS memberId, meal_result AS mealResult FROM orders WHERE id = ? AND family_id = ?').get(req.params.orderId, current.familyId) as { id: string; status: string; memberId: string; mealResult: string | null } | undefined;
       if (!order || order.memberId !== current.id) throw new AppError(404, 'NOT_FOUND', '订单不存在');
-      if (order.status !== 'COMPLETED' || !order.completedAt) throw new AppError(422, 'REVIEW_NOT_ALLOWED', '订单完成后才可以评价');
+      if (order.status !== 'PLACED') throw new AppError(422, 'REVIEW_NOT_ALLOWED', '订单已取消，不能评价');
+      if (order.mealResult !== 'EATEN') throw new AppError(422, 'REVIEW_NOT_ALLOWED', '订单标记已用餐后才可以评价');
       const existing = database.sqlite.prepare('SELECT id, created_at AS createdAt FROM meal_reviews WHERE order_id = ?').get(order.id) as { id: string; createdAt: string } | undefined;
       const now = nowUtc();
       if (existing && Date.parse(now) - Date.parse(existing.createdAt) > 24 * 60 * 60 * 1000) throw new AppError(422, 'REVIEW_NOT_ALLOWED', '评价提交已超过 24 小时');

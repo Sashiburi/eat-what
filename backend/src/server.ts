@@ -5,6 +5,7 @@ import { createDatabase } from './db/client.js';
 import { createApp } from './app.js';
 import { cleanupUnreferencedUploads } from './jobs/uploadCleanupJob.js';
 import { runNotificationJobs } from './jobs/notificationJob.js';
+import { runOrderLockScan } from './jobs/orderLockJob.js';
 import { runMigrations } from './db/runMigrations.js';
 
 const env = loadEnv();
@@ -15,8 +16,9 @@ runMigrations(database);
 const app = createApp({ env, database });
 try {
   runNotificationJobs(database);
+  runOrderLockScan(database);
 } catch (error) {
-  console.error('Initial notification job failed', error);
+  console.error('Initial scheduled job failed', error);
 }
 const notificationTimer = setInterval(() => {
   try {
@@ -26,6 +28,14 @@ const notificationTimer = setInterval(() => {
   }
 }, 60 * 1000);
 notificationTimer.unref();
+const orderLockTimer = setInterval(() => {
+  try {
+    runOrderLockScan(database);
+  } catch (error) {
+    console.error('Order lock scan failed', error);
+  }
+}, 60 * 1000);
+orderLockTimer.unref();
 const cleanupTimer = setInterval(() => {
   try {
     cleanupUnreferencedUploads(database, env.UPLOAD_DIR);
@@ -42,6 +52,7 @@ function shutdown(signal: string) {
   console.log(`Received ${signal}, shutting down`);
   clearInterval(cleanupTimer);
   clearInterval(notificationTimer);
+  clearInterval(orderLockTimer);
   server.close(() => {
     database.sqlite.close();
     process.exit(0);

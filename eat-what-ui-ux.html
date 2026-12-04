@@ -1,7 +1,11 @@
 <div id="eat-what-ui-ux">
   <style>
-    /* Tokens follow frontend/H5-UI-UX-Design.md §2. Light values are the spec
-       values verbatim; dark values are derived to hold the same >=4.5:1 text
+    /* Prototype v2.0 — aligned with frontend/spec.md v3.0 and
+       frontend/H5-UI-UX-Design.md v2.0. Roles are member / admin; the order
+       model is PLACED + independent locked flag + mealResult(EATEN/UNEATEN).
+       There is no serving, no cutoff time and no SERVED/COMPLETED state.
+       Tokens follow H5-UI-UX-Design.md §2. Light values are the spec values
+       verbatim; dark values are derived to hold the same >=4.5:1 text
        contrast. --ew-primary-ink is a derived deeper brand shade: the spec
        brand-primary on brand-soft is only 4.16:1, so it cannot carry text. */
     #eat-what-ui-ux {
@@ -16,9 +20,14 @@
       --ew-primary-soft: light-dark(#f9e8e4, #43261f);
       --ew-primary-ink: light-dark(#8f2d1c, #ffc7ba);
       --ew-on-primary: light-dark(#ffffff, #21100c);
+      /* 已用餐 */
       --ew-success: light-dark(#2f7650, #7fcda2);
-      --ew-serving: light-dark(#a86619, #eab765);
-      /* Declared for spec parity; no destructive action exists in this prototype yet. */
+      /* 已点餐（待用餐） */
+      --ew-placed: light-dark(#a86619, #eab765);
+      /* 已锁定 */
+      --ew-locked: light-dark(#6b7280, #9ca3af);
+      /* Declared for spec parity; cancellation exists in the spec but this
+         prototype only demonstrates the locked/read-only path. */
       --ew-danger: light-dark(#b93832, #f0817c);
       --ew-shadow: light-dark(rgba(29, 41, 33, 0.1), rgba(0, 0, 0, 0.32));
       --ew-radius: 8px;
@@ -221,9 +230,10 @@
     #eat-what-ui-ux .ew-meal-name { font-weight: 500; }
     #eat-what-ui-ux .ew-meal-dish { margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
 
-    /* Outlined rather than tinted: the spec serving token on a matching tint is
-       only 3.36:1, while each token on surface clears 4.5:1 (spec §6). Every
-       pill also carries text, so colour stays supporting information (spec §2). */
+    /* Outlined rather than tinted: a status token on a matching tint loses
+       contrast, while each token on surface clears 4.5:1 (spec §6). Every
+       pill also carries text and an icon, so colour stays supporting
+       information (spec §2 — status is never colour-only). */
     #eat-what-ui-ux .ew-status {
       display: inline-flex;
       align-items: center;
@@ -237,8 +247,25 @@
     }
     #eat-what-ui-ux .ew-status svg { width: 14px; height: 14px; }
     #eat-what-ui-ux .ew-status-green { color: var(--ew-success); }
-    #eat-what-ui-ux .ew-status-amber { color: var(--ew-serving); }
+    #eat-what-ui-ux .ew-status-placed { color: var(--ew-placed); }
+    #eat-what-ui-ux .ew-status-locked { color: var(--ew-locked); }
     #eat-what-ui-ux .ew-status-primary { color: var(--ew-primary-ink); }
+
+    /* Locked read-only notice: appears on the menu page and order detail once
+       the order day has started (spec §8.3 / §8.5). */
+    #eat-what-ui-ux .ew-locked-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      color: var(--ew-locked);
+      background: var(--ew-surface-soft);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+      font-size: 12px;
+    }
+    #eat-what-ui-ux .ew-locked-note svg { width: 16px; height: 16px; }
 
     #eat-what-ui-ux .ew-action,
     #eat-what-ui-ux .ew-action-secondary,
@@ -424,13 +451,13 @@
       border: 1px solid var(--ew-border);
       border-radius: 50%;
     }
-    #eat-what-ui-ux .ew-select-dish:hover { color: var(--ew-primary); border-color: var(--ew-primary); }
+    #eat-what-ui-ux .ew-select-dish:hover:not(:disabled) { color: var(--ew-primary); border-color: var(--ew-primary); }
     #eat-what-ui-ux .ew-select-dish[aria-pressed="true"] {
       color: var(--ew-on-primary);
       background: var(--ew-primary);
       border-color: var(--ew-primary);
     }
-    #eat-what-ui-ux .ew-select-dish[aria-pressed="true"]:hover {
+    #eat-what-ui-ux .ew-select-dish[aria-pressed="true"]:hover:not(:disabled) {
       background: var(--ew-primary-hover);
       border-color: var(--ew-primary-hover);
     }
@@ -464,6 +491,14 @@
     }
     #eat-what-ui-ux .ew-order-line span:last-child { color: var(--ew-muted); }
 
+    #eat-what-ui-ux .ew-order-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 0 0;
+      flex-wrap: wrap;
+    }
+
     #eat-what-ui-ux .ew-timeline { display: grid; gap: 0; margin: 16px 4px 8px; }
     #eat-what-ui-ux .ew-timeline-step {
       display: grid;
@@ -490,6 +525,7 @@
       content: "";
     }
     #eat-what-ui-ux .ew-timeline-step.ew-done .ew-timeline-mark { background: var(--ew-success); border-color: var(--ew-success); }
+    #eat-what-ui-ux .ew-timeline-step.ew-locked-step .ew-timeline-mark { background: var(--ew-locked); border-color: var(--ew-locked); }
     #eat-what-ui-ux .ew-timeline-step.ew-active .ew-timeline-mark { background: var(--ew-primary); border-color: var(--ew-primary); }
     #eat-what-ui-ux .ew-timeline-name { font-weight: 500; }
     #eat-what-ui-ux .ew-timeline-time { margin-top: 4px; color: var(--ew-muted); font-size: 12px; }
@@ -509,9 +545,9 @@
       border-radius: var(--ew-radius);
     }
     #eat-what-ui-ux .ew-star svg { width: 24px; height: 24px; }
-    #eat-what-ui-ux .ew-star:hover { color: var(--ew-serving); background: var(--ew-surface-soft); }
+    #eat-what-ui-ux .ew-star:hover { color: var(--ew-placed); background: var(--ew-surface-soft); }
     /* Filled glyph carries the score; aria-pressed carries it for assistive tech. */
-    #eat-what-ui-ux .ew-star[aria-pressed="true"] { color: var(--ew-serving); }
+    #eat-what-ui-ux .ew-star[aria-pressed="true"] { color: var(--ew-placed); }
     #eat-what-ui-ux .ew-star[aria-pressed="true"] svg { fill: currentcolor; }
     #eat-what-ui-ux .ew-choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     #eat-what-ui-ux .ew-choice-button {
@@ -646,6 +682,28 @@
     #eat-what-ui-ux .ew-editor-dish:last-child { border-bottom: 0; }
     #eat-what-ui-ux .ew-drag-icon { color: var(--ew-muted); }
 
+    /* Family image library (spec §9.5): reference count gates deletion. */
+    #eat-what-ui-ux .ew-image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    #eat-what-ui-ux .ew-image-card {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      background: var(--ew-surface);
+      border: 1px solid var(--ew-border);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-image-art {
+      display: grid;
+      place-items: center;
+      height: 96px;
+      color: var(--ew-primary-ink);
+      background: var(--ew-primary-soft);
+      border-radius: var(--ew-radius);
+    }
+    #eat-what-ui-ux .ew-image-art svg { width: 28px; height: 28px; }
+    #eat-what-ui-ux .ew-image-name { font-weight: 500; overflow-wrap: anywhere; }
+    #eat-what-ui-ux .ew-image-meta { color: var(--ew-muted); font-size: 12px; }
+
     #eat-what-ui-ux .ew-setting-row { display: grid; grid-template-columns: minmax(128px, 1fr) minmax(180px, 2fr); align-items: center; gap: 16px; min-height: 68px; border-bottom: 1px solid var(--ew-border); }
     #eat-what-ui-ux .ew-setting-row:last-child { border-bottom: 0; }
     #eat-what-ui-ux .ew-input {
@@ -705,13 +763,13 @@
     #eat-what-ui-ux .ew-flow-detail { min-height: 48px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ew-border); color: var(--ew-muted); }
     #eat-what-ui-ux .ew-flow-detail strong { color: var(--ew-text); font-weight: 600; }
     #eat-what-ui-ux .ew-branch { display: flex; gap: 8px; align-items: center; margin: 16px 0 0 100px; flex-wrap: wrap; font-size: 12px; }
-    #eat-what-ui-ux .ew-branch-line { color: var(--ew-serving); }
+    #eat-what-ui-ux .ew-branch-line { color: var(--ew-placed); }
 
     @media (max-width: 680px) {
       #eat-what-ui-ux .ew-showcase-bar { align-items: flex-start; }
       #eat-what-ui-ux .ew-screen-tabs { width: 100%; overflow: visible; }
       #eat-what-ui-ux .ew-admin-shell { display: block; }
-      #eat-what-ui-ux .ew-admin-side { display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-right: 0; border-bottom: 1px solid var(--ew-border); }
+      #eat-what-ui-ux .ew-admin-side { display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px; border-right: 0; border-bottom: 1px solid var(--ew-border); }
       #eat-what-ui-ux .ew-admin-nav { justify-content: center; padding: 0 4px; font-size: 12px; }
       #eat-what-ui-ux .ew-admin-nav svg { display: none; }
       #eat-what-ui-ux .ew-admin-main { padding: 16px; }
@@ -761,7 +819,7 @@
 
   <div class="ew-showcase-bar">
     <div class="ew-mode-tabs" role="tablist" aria-label="角色与流程">
-      <button type="button" class="ew-mode-tab" data-mode="diner" role="tab" aria-selected="true">孕妇端</button>
+      <button type="button" class="ew-mode-tab" data-mode="member" role="tab" aria-selected="true">家庭成员端</button>
       <button type="button" class="ew-mode-tab" data-mode="admin" role="tab" aria-selected="false">管理员端</button>
       <button type="button" class="ew-mode-tab" data-mode="flow" role="tab" aria-selected="false">UX 流程</button>
     </div>
@@ -774,41 +832,48 @@
       const root = document.getElementById('eat-what-ui-ux');
       const stage = document.getElementById('ew-stage');
       const screenTabs = document.getElementById('ew-screen-tabs');
+      /* Demo state. The order object drives the shared order screen:
+         locked=false → 已点餐（可修改）; locked=true → 已锁定; mealResult set →
+         已用餐/未用餐. Breakfast demonstrates the fully locked path and dinner
+         demonstrates 已点餐未锁定 on the today page. */
       const state = {
-        mode: 'diner',
-        dinerScreen: 'today',
+        mode: 'member',
+        memberScreen: 'today',
         adminScreen: 'dashboard',
         date: 0,
         meal: 'lunch',
         selectedDishes: new Set(['salmon']),
         reviewScore: 4,
         satiety: '刚好',
-        adminStatus: 'SUBMITTED',
+        order: { locked: false, mealResult: null },
         dishType: 'all',
         flowStep: 0
       };
 
       const screens = {
-        diner: [
+        member: [
           ['today', '今日'],
           ['menu', '点菜'],
           ['order', '订单'],
-          ['review', '评价']
+          ['review', '评价'],
+          ['me', '我的']
         ],
         admin: [
           ['dashboard', '工作台'],
           ['menus', '菜品池'],
+          ['images', '图片库'],
           ['orders', '订单'],
           ['settings', '设置']
         ],
         flow: []
       };
 
+      /* 份量已从模型中移除：份量由实际备餐决定（spec §6 DishSnapshot）。 */
       const dishes = [
-        { id: 'salmon', name: '香煎三文鱼', meta: '约 25 分钟 · 1 人份', tags: ['鱼类', '高蛋白', '清淡'], types: ['fish'], meals: ['lunch', 'dinner'], icon: 'fish' },
-        { id: 'beef', name: '番茄炖牛腩', meta: '约 50 分钟 · 1 人份', tags: ['牛肉', '含铁', '酸甜'], types: ['beef'], meals: ['lunch', 'dinner'], icon: 'cooking-pot' },
-        { id: 'greens', name: '清炒时蔬', meta: '约 12 分钟 · 1 人份', tags: ['蔬菜', '少油'], types: ['vegetable'], meals: ['lunch', 'dinner'], icon: 'salad' },
-        { id: 'congee', name: '南瓜小米粥', meta: '约 20 分钟 · 1 人份', tags: ['主食', '清淡'], types: ['staple'], meals: ['breakfast'], icon: 'soup' }
+        { id: 'salmon', name: '香煎三文鱼', meta: '约 25 分钟', tags: ['鱼类', '高蛋白', '清淡'], types: ['fish'], meals: ['lunch', 'dinner'], icon: 'fish' },
+        { id: 'beef', name: '番茄炖牛腩', meta: '约 50 分钟', tags: ['牛肉', '含铁', '酸甜'], types: ['beef'], meals: ['lunch', 'dinner'], icon: 'cooking-pot' },
+        { id: 'greens', name: '清炒时蔬', meta: '约 12 分钟', tags: ['蔬菜', '少油'], types: ['vegetable'], meals: ['lunch', 'dinner'], icon: 'salad' },
+        { id: 'congee', name: '南瓜小米粥', meta: '约 20 分钟', tags: ['主食', '清淡'], types: ['staple'], meals: ['breakfast'], icon: 'soup' }
       ];
 
       const dishTypes = [
@@ -821,23 +886,26 @@
       ];
 
       const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
-      const currentDinerScreen = () => state.dinerScreen;
+      const currentMemberScreen = () => state.memberScreen;
       const currentAdminScreen = () => state.adminScreen;
 
-      function statusLabel(status) {
-        return {
-          SUBMITTED: '已下单',
-          SERVED: '已出餐',
-          COMPLETED: '已完成'
-        }[status] || status;
+      /* Order badge: status(PLACED) + locked + mealResult are rendered as a
+         combined pill — they stay independent fields in the data model and
+         the labels make the distinction explicit (spec §6). */
+      function orderBadge() {
+        const { locked, mealResult } = state.order;
+        if (mealResult === 'EATEN') return { text: '已用餐', tone: 'green', glyph: 'circle-check' };
+        if (mealResult === 'UNEATEN') return { text: '未用餐', tone: 'locked', glyph: 'circle-slash' };
+        if (locked) return { text: '已锁定', tone: 'locked', glyph: 'lock' };
+        return { text: '已点餐', tone: 'placed', glyph: 'clock-3' };
       }
 
-      function phoneHeader(title, note = '小家菜单') {
+      function phoneHeader(title, note = '喵屋') {
         return `
           <div class="ew-phone-status"><span>09:41</span><span>${icon('wifi')} &nbsp; 86%</span></div>
           <header class="ew-phone-header">
             <div><div class="ew-brand">${title}</div><div class="ew-header-note">${note}</div></div>
-            <div class="ew-avatar" aria-label="用户：小满">满</div>
+            <div class="ew-avatar" aria-label="用户：大聪明他爹">爹</div>
           </header>`;
       }
 
@@ -849,43 +917,44 @@
           ['me', 'user-round', '我的']
         ];
         return `<nav class="ew-phone-nav" aria-label="主导航">${items.map(([id, glyph, label]) => `
-          <button type="button" class="ew-nav-item" data-diner-screen="${id === 'me' ? 'today' : id}" ${active === id ? 'aria-current="page"' : ''}>
+          <button type="button" class="ew-nav-item" data-member-screen="${id}" ${active === id ? 'aria-current="page"' : ''}>
             ${icon(glyph)}<span>${label}</span>
           </button>`).join('')}</nav>`;
       }
 
-      function renderDinerToday() {
+      function renderMemberToday() {
         return `<div class="ew-phone">
           ${phoneHeader('今天吃什么')}
           <main class="ew-phone-content">
             <div class="ew-title-row">
-              <div><h2>午饭想吃什么？</h2><div class="ew-subtitle">从固定菜品池里选几道</div></div>
-              <div class="ew-date-label">9 月 1 日</div>
+              <div><h2>今天想吃什么？</h2><div class="ew-subtitle">从固定菜品池里选几道 · 订单日 0 点起自动锁定</div></div>
+              <div class="ew-date-label">10 月 8 日</div>
             </div>
             <div class="ew-meal-list">
               <section class="ew-meal-block">
                 <div class="ew-meal-icon">${icon('coffee')}</div>
-                <div><div class="ew-meal-name">早餐 · 07:30</div><div class="ew-meal-dish">燕麦牛奶粥、蒸蛋</div></div>
-                <span class="ew-status ew-status-green">${icon('circle-check')} 已完成</span>
+                <div><div class="ew-meal-name">早餐 · 提醒 07:00</div><div class="ew-meal-dish">南瓜小米粥 · 已用餐</div></div>
+                <span class="ew-status ew-status-green">${icon('circle-check')} 已用餐</span>
               </section>
               <section class="ew-meal-block">
                 <div class="ew-meal-icon">${icon('sun')}</div>
-                <div><div class="ew-meal-name">午餐 · 10:30 前</div><div class="ew-meal-dish">固定菜品池 · 3 道可选</div></div>
-                <button type="button" class="ew-action" data-diner-screen="menu">去点菜</button>
+                <div><div class="ew-meal-name">午餐 · 提醒 09:30</div><div class="ew-meal-dish">固定菜品池 · 3 道可选</div></div>
+                <button type="button" class="ew-action" data-member-screen="menu">去点菜</button>
               </section>
               <section class="ew-meal-block">
                 <div class="ew-meal-icon">${icon('moon')}</div>
-                <div><div class="ew-meal-name">晚餐 · 16:30</div><div class="ew-meal-dish">山药排骨汤、杂粮饭</div></div>
-                <span class="ew-status ew-status-primary">${icon('clock-3')} 已下单</span>
+                <div><div class="ew-meal-name">晚餐 · 提醒 15:30</div><div class="ew-meal-dish">山药排骨汤、杂粮饭</div></div>
+                <span class="ew-status ew-status-placed">${icon('clock-3')} 已点餐</span>
               </section>
             </div>
+            <div class="ew-locked-note">${icon('lock')} 早餐订单日已到：订单已锁定，不可修改或取消</div>
           </main>
           ${phoneNav('today')}
         </div>`;
       }
 
       function renderDateStrip() {
-        const labels = [['今天', '9/1'], ['明天', '9/2'], ['周四', '9/3'], ['周五', '9/4']];
+        const labels = [['今天', '10/8'], ['明天', '10/9'], ['周六', '10/10'], ['周日', '10/11']];
         return `<div class="ew-date-strip" aria-label="选择日期">${labels.map(([week, day], index) => `
           <button type="button" class="ew-date-choice" data-date="${index}" aria-pressed="${state.date === index}">
             <span class="ew-date-week">${week}</span><span class="ew-date-day">${day}</span>
@@ -899,18 +968,22 @@
         </div>`;
       }
 
-      function renderDinerMenu() {
+      function renderMemberMenu() {
+        /* 不再有截止时间：餐次设置只承载站内提醒时间（spec §9.8）。 */
         const mealCopy = {
-          breakfast: { label: '早餐', cutoff: '07:30' },
-          lunch: { label: '午餐', cutoff: '10:30' },
-          dinner: { label: '晚餐', cutoff: '16:30' }
+          breakfast: { label: '早餐', remind: '07:00' },
+          lunch: { label: '午餐', remind: '09:30' },
+          dinner: { label: '晚餐', remind: '15:30' }
         }[state.meal];
+        /* 早餐演示已锁定餐次：只读、隐藏确认栏。 */
+        const locked = state.meal === 'breakfast';
         const visibleDishes = dishes.filter((dish) => dish.meals.includes(state.meal) && (state.dishType === 'all' || dish.types.includes(state.dishType)));
         return `<div class="ew-phone">
-          ${phoneHeader('自定义点菜', `${mealCopy.label} ${mealCopy.cutoff} 截止`)}
+          ${phoneHeader('自定义点菜', `${mealCopy.label} · 提醒 ${mealCopy.remind}`)}
           <main class="ew-phone-content">
             ${renderDateStrip()}
             ${renderMealSwitch()}
+            ${locked ? `<div class="ew-locked-note">${icon('lock')} 该餐次订单日已到，订单已锁定，不可点菜或修改</div>` : ''}
             <div class="ew-title-row"><div><h2>${mealCopy.label}菜品</h2><div class="ew-subtitle">固定菜品池 · 按类型快速筛选</div></div><span class="ew-date-label">${visibleDishes.length} 道</span></div>
             <div class="ew-menu-layout">
               <nav class="ew-type-nav" aria-label="菜品类型">${dishTypes.map(([id, label]) => `<button type="button" class="ew-type-button" data-dish-type="${id}" aria-pressed="${state.dishType === id}">${label}</button>`).join('')}</nav>
@@ -919,48 +992,59 @@
               return `<article class="ew-dish-row">
                 <div class="ew-dish-art">${icon(dish.icon)}</div>
                 <div><div class="ew-dish-name">${dish.name}</div><div class="ew-dish-meta">${dish.meta}</div><div class="ew-dish-tags">${dish.tags.map(tag => `<span class="ew-mini-tag">${tag}</span>`).join('')}</div></div>
-                <button type="button" class="ew-select-dish" data-dish="${dish.id}" aria-pressed="${selected}" aria-label="${selected ? '取消选择' : '选择'}${dish.name}">${selected ? icon('check') : icon('plus')}</button>
+                <button type="button" class="ew-select-dish" data-dish="${dish.id}" aria-pressed="${selected}" aria-label="${selected ? '取消选择' : '选择'}${dish.name}" ${locked ? 'disabled' : ''}>${selected ? icon('check') : icon('plus')}</button>
               </article>`;
             }).join('') : `<div class="ew-order-line"><span>该类型暂无可选菜品</span><button type="button" class="ew-row-action" data-dish-type="all">查看全部</button></div>`}</div>
             </div>
             <div class="ew-sticky-summary">
-              <div><div class="ew-summary-value">已选 ${state.selectedDishes.size} 道菜</div><div class="ew-summary-note">${state.selectedDishes.size === 0 ? '至少选 1 道菜' : '可继续添加备注'}</div></div>
-              <button type="button" class="ew-action" data-submit-order ${state.selectedDishes.size === 0 ? 'disabled' : ''}>确认点菜 ${icon('arrow-right')}</button>
+              ${locked
+                ? `<div><div class="ew-summary-value">已锁定</div><div class="ew-summary-note">订单日 0 点起自动锁定，不可点菜或修改</div></div><button type="button" class="ew-action-secondary" data-member-screen="order">查看订单</button>`
+                : `<div><div class="ew-summary-value">已选 ${state.selectedDishes.size} 道菜</div><div class="ew-summary-note">${state.selectedDishes.size === 0 ? '至少选 1 道菜' : '可继续添加备注'}</div></div><button type="button" class="ew-action" data-submit-order ${state.selectedDishes.size === 0 ? 'disabled' : ''}>确认点菜 ${icon('arrow-right')}</button>`}
             </div>
           </main>
           ${phoneNav('menu')}
         </div>`;
       }
 
-      function renderDinerOrder() {
-        const completed = state.adminStatus === 'COMPLETED';
-        const served = state.adminStatus === 'SERVED' || completed;
+      function renderMemberOrder() {
+        const { locked, mealResult } = state.order;
+        const badge = orderBadge();
+        const resultText = mealResult === 'EATEN' ? '已用餐' : mealResult === 'UNEATEN' ? '未用餐' : '待记录';
         return `<div class="ew-phone">
-          ${phoneHeader('订单详情', '9 月 1 日 · 午餐')}
+          ${phoneHeader('订单详情', '10 月 8 日 · 午餐')}
           <main class="ew-phone-content">
             <section class="ew-order-box">
-              <div class="ew-order-number">订单 #0901-L</div>
-              <div class="ew-order-heading">${statusLabel(state.adminStatus)}</div>
-              <div class="ew-order-line"><span>香煎三文鱼</span><span>1 人份</span></div>
-              <div class="ew-order-line"><span>清炒时蔬</span><span>1 人份</span></div>
+              <div class="ew-order-number">订单 #1008-L</div>
+              <div class="ew-order-heading">香煎三文鱼 × 1 · 清炒时蔬 × 1</div>
+              <div class="ew-order-line"><span>香煎三文鱼</span><span>× 1</span></div>
+              <div class="ew-order-line"><span>清炒时蔬</span><span>× 1</span></div>
               <div class="ew-order-line"><span>备注</span><span>少油，不放香菜</span></div>
+              <div class="ew-order-line"><span>用餐结果</span><span>${resultText}</span></div>
             </section>
-            <div class="ew-timeline" aria-label="订单进度">
-              <div class="ew-timeline-step ew-done"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已下单</div><div class="ew-timeline-time">09:42 · 小满提交</div></div></div>
-              <div class="ew-timeline-step ${served ? 'ew-done' : 'ew-active'}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已出餐</div><div class="ew-timeline-time">${served ? '11:48 · 管理员更新' : '等待准备完成'}</div></div></div>
-              <div class="ew-timeline-step ${completed ? 'ew-done' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已完成</div><div class="ew-timeline-time">${completed ? '12:36 · 用餐结束' : '完成后可以评价'}</div></div></div>
+            <div class="ew-order-status-row">
+              <span class="ew-status ew-status-${badge.tone}">${icon(badge.glyph)} ${badge.text}</span>
+              ${locked ? `<span class="ew-summary-note">订单日 0 点起自动锁定，不可再修改或取消</span>` : `<span class="ew-summary-note">订单日之前可修改或取消</span>`}
             </div>
-            ${completed ? `<button type="button" class="ew-action" data-diner-screen="review">去评价 ${icon('star')}</button>` : `<button type="button" class="ew-action-secondary" data-diner-screen="menu">修改点菜</button>`}
+            <div class="ew-timeline" aria-label="订单事件">
+              <div class="ew-timeline-step ew-done"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已提交</div><div class="ew-timeline-time">09:42 · 大聪明他爹提交</div></div></div>
+              <div class="ew-timeline-step ${locked ? 'ew-locked-step' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已锁定</div><div class="ew-timeline-time">${locked ? '10 月 8 日 00:00 · 系统自动锁定' : '订单日 0 点自动锁定'}</div></div></div>
+              <div class="ew-timeline-step ${mealResult ? 'ew-done' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">用餐结果</div><div class="ew-timeline-time">${mealResult ? `${resultText} · 管理员标记` : '用餐后由管理员记录'}</div></div></div>
+            </div>
+            ${mealResult === 'EATEN'
+              ? `<button type="button" class="ew-action" data-member-screen="review">去评价 ${icon('star')}</button>`
+              : locked
+                ? `<button type="button" class="ew-action-secondary" disabled>${icon('lock')} 已锁定，不可修改</button>`
+                : `<div class="ew-sticky-summary"><button type="button" class="ew-action-secondary" data-member-screen="menu">${icon('pencil')} 修改点菜</button><button type="button" class="ew-action-secondary">取消订单</button></div>`}
           </main>
           ${phoneNav('order')}
         </div>`;
       }
 
-      function renderDinerReview() {
+      function renderMemberReview() {
         return `<div class="ew-phone">
-          ${phoneHeader('用餐评价', '香煎三文鱼 · 午餐')}
+          ${phoneHeader('用餐评价', '香煎三文鱼 · 10 月 8 日 午餐')}
           <main class="ew-phone-content">
-            <div class="ew-title-row"><div><h2>这顿吃得怎么样？</h2><div class="ew-subtitle">评价会帮助调整下一次菜单</div></div></div>
+            <div class="ew-title-row"><div><h2>这顿吃得怎么样？</h2><div class="ew-subtitle">仅已用餐订单可评价 · 24 小时内可修改</div></div></div>
             <section class="ew-review-section">
               <span class="ew-field-label">好吃程度</span>
               <div class="ew-stars" aria-label="好吃程度">${[1,2,3,4,5].map(value => `<button type="button" class="ew-star" data-score="${value}" aria-pressed="${value <= state.reviewScore}" aria-label="${value} 星">${icon('star')}</button>`).join('')}</div>
@@ -975,9 +1059,27 @@
             </section>
             <label class="ew-field-label" for="ew-review-comment">想说的话</label>
             <textarea id="ew-review-comment" class="ew-review-text" maxlength="100">味道刚好，下次也想吃</textarea>
-            <div class="ew-sticky-summary"><span class="ew-summary-note">24 小时内可修改</span><button type="button" class="ew-action">提交评价 ${icon('check')}</button></div>
+            <div class="ew-sticky-summary"><span class="ew-summary-note">评价仅本人与管理员可见</span><button type="button" class="ew-action">提交评价 ${icon('check')}</button></div>
           </main>
           ${phoneNav('order')}
+        </div>`;
+      }
+
+      function renderMemberMe() {
+        return `<div class="ew-phone">
+          ${phoneHeader('我的')}
+          <main class="ew-phone-content">
+            <div class="ew-title-row"><div><h2>大聪明他爹</h2><div class="ew-subtitle">喵屋 · 家庭成员</div></div></div>
+            <section class="ew-order-box">
+              <div class="ew-order-line"><span>口味偏好</span><span>清淡 · 少油</span></div>
+              <div class="ew-order-line"><span>常用备注</span><span>少油 · 不放香菜</span></div>
+              <div class="ew-order-line"><span>菜品池更新提醒</span><span>已开启</span></div>
+              <div class="ew-order-line"><span>未点餐提醒</span><span>已开启</span></div>
+              <div class="ew-order-line"><span>菜单编辑权限</span><span>已开启 · 可维护菜品池</span></div>
+            </section>
+            <div class="ew-sticky-summary"><span class="ew-summary-note">偏好仅用于默认展示与快捷填充</span><button type="button" class="ew-action-secondary">退出登录</button></div>
+          </main>
+          ${phoneNav('me')}
         </div>`;
       }
 
@@ -985,11 +1087,12 @@
         const nav = [
           ['dashboard', 'layout-dashboard', '工作台'],
           ['menus', 'notebook-tabs', '菜品池'],
+          ['images', 'image', '图片库'],
           ['orders', 'receipt-text', '订单'],
           ['settings', 'settings', '设置']
         ];
         return `<div class="ew-admin-window">
-          <header class="ew-admin-topbar"><div><div class="ew-brand">今天吃什么</div><div class="ew-header-note">家庭管理端</div></div><div class="ew-avatar" aria-label="管理员">管</div></header>
+          <header class="ew-admin-topbar"><div><div class="ew-brand">今天吃什么</div><div class="ew-header-note">喵屋 · 管理端</div></div><div class="ew-avatar" aria-label="管理员：大聪明他爹">爹</div></header>
           <div class="ew-admin-shell">
             <aside class="ew-admin-side">${nav.map(([id, glyph, label]) => `<button type="button" class="ew-admin-nav" data-admin-screen="${id}" ${active === id ? 'aria-current="page"' : ''}>${icon(glyph)} <span>${label}</span></button>`).join('')}</aside>
             <main class="ew-admin-main">${content}</main>
@@ -999,69 +1102,95 @@
 
       function renderAdminDashboard() {
         return adminChrome(`
-          <div class="ew-admin-toolbar"><div><h2>今日工作台</h2><div class="ew-subtitle">9 月 1 日，3 个餐次</div></div><button type="button" class="ew-action-secondary" data-admin-screen="menus">${icon('notebook-tabs')} 管理菜品池</button></div>
+          <div class="ew-admin-toolbar"><div><h2>今日工作台</h2><div class="ew-subtitle">10 月 8 日 · 待办按紧急程度排列</div></div><button type="button" class="ew-action-secondary" data-admin-screen="menus">${icon('notebook-tabs')} 管理菜品池</button></div>
           <div class="ew-admin-kpis">
-            <div class="ew-kpi"><div class="ew-kpi-label">待准备</div><div class="ew-kpi-value">1</div></div>
-            <div class="ew-kpi"><div class="ew-kpi-label">需改菜</div><div class="ew-kpi-value">0</div></div>
-            <div class="ew-kpi"><div class="ew-kpi-label">待完成</div><div class="ew-kpi-value">1</div></div>
+            <div class="ew-kpi"><div class="ew-kpi-label">未点餐（可提醒/代点）</div><div class="ew-kpi-value">1</div></div>
+            <div class="ew-kpi"><div class="ew-kpi-label">已点餐待用餐</div><div class="ew-kpi-value">2</div></div>
+            <div class="ew-kpi"><div class="ew-kpi-label">待标记用餐结果</div><div class="ew-kpi-value">1</div></div>
           </div>
           <div class="ew-admin-list" role="table" aria-label="今日订单">
             <div class="ew-admin-row ew-admin-row-head" role="row"><span>餐次</span><span>菜品</span><span>状态</span><span>操作</span></div>
-            <div class="ew-admin-row" role="row"><span>早餐</span><span>燕麦粥、蒸蛋</span><span class="ew-status ew-status-green">已完成</span><button class="ew-row-action" type="button">查看</button></div>
-            <div class="ew-admin-row" role="row"><span>午餐</span><span>三文鱼、时蔬</span><span class="ew-status ew-status-primary">已下单</span><button class="ew-row-action" type="button" data-admin-screen="orders">处理</button></div>
-            <div class="ew-admin-row" role="row"><span>晚餐</span><span>山药排骨汤</span><span class="ew-status ew-status-amber">已出餐</span><button class="ew-row-action" type="button" data-admin-screen="orders">完成</button></div>
+            <div class="ew-admin-row" role="row"><span>早餐</span><span>南瓜小米粥</span><span class="ew-status ew-status-green">${icon('circle-check')} 已用餐</span><button class="ew-row-action" type="button">查看</button></div>
+            <div class="ew-admin-row" role="row"><span>午餐</span><span>三文鱼、时蔬</span><span class="ew-status ew-status-placed">${icon('clock-3')} 已点餐</span><button class="ew-row-action" type="button" data-admin-screen="orders">处理</button></div>
+            <div class="ew-admin-row" role="row"><span>晚餐</span><span>山药排骨汤</span><span class="ew-status ew-status-locked">${icon('lock')} 已锁定</span><button class="ew-row-action" type="button" data-admin-screen="orders">标记结果</button></div>
           </div>`, 'dashboard');
       }
 
       function renderAdminMenus() {
         return adminChrome(`
-          <div class="ew-admin-toolbar"><div><h2>固定菜品池</h2><div class="ew-subtitle">长期复用 · 保存后立即生效</div></div><div class="ew-choice-row"><button type="button" class="ew-action-secondary">${icon('tags')} 管理类型</button><button type="button" class="ew-action">${icon('plus')} 添加菜品</button></div></div>
+          <div class="ew-admin-toolbar"><div><h2>固定菜品池</h2><div class="ew-subtitle">长期复用 · 保存后立即生效 · 不含份量字段</div></div><div class="ew-choice-row"><button type="button" class="ew-action-secondary">${icon('tags')} 管理类型</button><button type="button" class="ew-action-secondary" data-admin-screen="images">${icon('image')} 家庭图片库</button><button type="button" class="ew-action">${icon('plus')} 添加菜品</button></div></div>
           <div class="ew-menu-editor">
             <section class="ew-editor-panel">
-              <div class="ew-editor-panel-head"><div><strong>全部菜品</strong><div class="ew-header-note">按早餐 / 午餐 / 晚餐与自定义类型筛选</div></div><span class="ew-status ew-status-green">18 道启用</span></div>
+              <div class="ew-editor-panel-head"><div><strong>全部菜品</strong><div class="ew-header-note">按早餐 / 午餐 / 晚餐与自定义类型筛选</div></div><span class="ew-status ew-status-green">4 道启用</span></div>
               ${dishes.map((dish, index) => `<div class="ew-editor-dish"><span class="ew-drag-icon">${icon('grip-vertical')}</span><div><div class="ew-dish-name">${dish.name}</div><div class="ew-dish-meta">${dish.meals.map(meal => ({breakfast:'早餐',lunch:'午餐',dinner:'晚餐'})[meal]).join(' / ')} · ${dish.tags.join(' · ')}</div></div>${index === 0 ? '<span class="ew-status ew-status-primary">推荐</span>' : '<button type="button" class="ew-icon-action" aria-label="更多操作">'+icon('ellipsis')+'</button>'}</div>`).join('')}
             </section>
           </div>`, 'menus');
       }
 
-      function renderAdminOrders() {
-        const served = state.adminStatus === 'SERVED';
-        const completed = state.adminStatus === 'COMPLETED';
+      function renderAdminImages() {
+        const images = [
+          { name: 'sanwenyu.webp', size: '182 KB', refs: 1 },
+          { name: 'shicai.webp', size: '96 KB', refs: 0 },
+          { name: 'placeholder.webp', size: '12 KB', refs: 0 }
+        ];
         return adminChrome(`
-          <div class="ew-admin-toolbar"><div><h2>午餐订单</h2><div class="ew-subtitle">小满 · 9 月 1 日 09:42 提交</div></div><span class="ew-status ${completed ? 'ew-status-green' : served ? 'ew-status-amber' : 'ew-status-primary'}">${statusLabel(state.adminStatus)}</span></div>
+          <div class="ew-admin-toolbar"><div><h2>家庭图片库</h2><div class="ew-subtitle">按家庭隔离 · 引用计数为 0 才能删除</div></div><button type="button" class="ew-action">${icon('upload')} 上传图片</button></div>
+          <div class="ew-image-grid">
+            ${images.map((img) => `<article class="ew-image-card">
+              <div class="ew-image-art">${icon('image')}</div>
+              <div class="ew-image-name">${img.name}</div>
+              <div class="ew-image-meta">${img.size} · 被引用 ${img.refs} 次</div>
+              <button type="button" class="ew-action-secondary" ${img.refs > 0 ? 'disabled' : ''}>${img.refs > 0 ? icon('lock') + ' 引用中不可删除' : '删除'}</button>
+            </article>`).join('')}
+          </div>
+          <div class="ew-summary-note" style="margin-top:12px">上传限制：jpg / png / webp，单张不超过 2MB；历史订单快照不受删除影响。</div>`, 'images');
+      }
+
+      function renderAdminOrders() {
+        const { locked, mealResult } = state.order;
+        const badge = orderBadge();
+        const resultText = mealResult === 'EATEN' ? '已用餐' : mealResult === 'UNEATEN' ? '未用餐' : '待记录';
+        return adminChrome(`
+          <div class="ew-admin-toolbar"><div><h2>午餐订单</h2><div class="ew-subtitle">大聪明他爹 · 10 月 8 日 09:42 提交</div></div><span class="ew-status ew-status-${badge.tone}">${icon(badge.glyph)} ${badge.text}</span></div>
           <section class="ew-order-box">
-            <div class="ew-order-line"><span>香煎三文鱼</span><span>1 人份</span></div>
-            <div class="ew-order-line"><span>清炒时蔬</span><span>1 人份</span></div>
+            <div class="ew-order-line"><span>香煎三文鱼</span><span>× 1</span></div>
+            <div class="ew-order-line"><span>清炒时蔬</span><span>× 1</span></div>
             <div class="ew-order-line"><span>备注</span><span>少油，不放香菜</span></div>
+            <div class="ew-order-line"><span>用餐结果</span><span>${resultText}</span></div>
           </section>
-          <div class="ew-timeline" aria-label="订单状态">
-            <div class="ew-timeline-step ew-done"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已下单</div><div class="ew-timeline-time">孕妇提交即成立</div></div></div>
-            <div class="ew-timeline-step ${served || completed ? 'ew-done' : 'ew-active'}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已出餐</div><div class="ew-timeline-time">${served || completed ? '餐食已准备好' : '等待管理员操作'}</div></div></div>
-            <div class="ew-timeline-step ${completed ? 'ew-done' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已完成</div><div class="ew-timeline-time">${completed ? '等待用餐评价' : '用餐结束后操作'}</div></div></div>
+          <div class="ew-timeline" aria-label="订单事件">
+            <div class="ew-timeline-step ew-done"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已提交</div><div class="ew-timeline-time">09:42 · 提交即成立</div></div></div>
+            <div class="ew-timeline-step ${locked ? 'ew-locked-step ew-done' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">已锁定</div><div class="ew-timeline-time">${locked ? '10 月 8 日 00:00 · 系统自动锁定' : '订单日 0 点由系统自动锁定'}</div></div></div>
+            <div class="ew-timeline-step ${mealResult ? 'ew-done' : ''}"><div class="ew-timeline-mark"></div><div><div class="ew-timeline-name">用餐结果</div><div class="ew-timeline-time">${mealResult ? `${resultText} · 已记录，不可撤销或重复标记` : '用餐后由管理员记录（已用餐 / 未用餐）'}</div></div></div>
           </div>
           <div class="ew-sticky-summary">
-            <button type="button" class="ew-action-secondary">${icon('refresh-cw')} 需改菜</button>
-            ${!served && !completed ? `<button type="button" class="ew-action" data-status="SERVED">标记已出餐 ${icon('chef-hat')}</button>` : served ? `<button type="button" class="ew-action" data-status="COMPLETED">标记已完成 ${icon('circle-check')}</button>` : `<button type="button" class="ew-action-secondary" data-admin-screen="dashboard">返回工作台</button>`}
+            ${!locked
+              ? `<button type="button" class="ew-action-secondary" data-lock>${icon('lock')} 模拟订单日到达（演示）</button><button type="button" class="ew-action-secondary">${icon('pencil')} 代改订单</button>`
+              : mealResult
+                ? `<span class="ew-summary-note">用餐结果已记录（${resultText}），不可重复标记</span><button type="button" class="ew-action-secondary" data-admin-screen="dashboard">返回工作台</button>`
+                : `<button type="button" class="ew-action" data-result="EATEN">${icon('circle-check')} 标记已用餐</button><button type="button" class="ew-action-secondary" data-result="UNEATEN">标记未用餐</button>`}
           </div>`, 'orders');
       }
 
       function renderAdminSettings() {
         return adminChrome(`
-          <div class="ew-admin-toolbar"><div><h2>家庭设置</h2><div class="ew-subtitle">私有服务器 · 站内提醒</div></div><button type="button" class="ew-action">保存设置 ${icon('save')}</button></div>
-          <div class="ew-setting-row"><label for="ew-family-name"><strong>家庭名称</strong><div class="ew-header-note">显示在首页顶部</div></label><input id="ew-family-name" class="ew-input" value="小家菜单"></div>
-          <div class="ew-setting-row"><label for="ew-breakfast"><strong>早餐截止</strong></label><input id="ew-breakfast" class="ew-input" type="time" value="07:30"></div>
-          <div class="ew-setting-row"><label for="ew-lunch"><strong>午餐截止</strong></label><input id="ew-lunch" class="ew-input" type="time" value="10:30"></div>
-          <div class="ew-setting-row"><label for="ew-dinner"><strong>晚餐截止</strong></label><input id="ew-dinner" class="ew-input" type="time" value="16:30"></div>
-          <div class="ew-setting-row"><div><strong>孕妇邀请码</strong><div class="ew-header-note">新码仅显示一次</div></div><div class="ew-sticky-summary"><span class="ew-summary-value">••••••</span><button type="button" class="ew-action-secondary">重新生成</button></div></div>`, 'settings');
+          <div class="ew-admin-toolbar"><div><h2>家庭设置</h2><div class="ew-subtitle">私有服务器 · 站内提醒（不申请浏览器通知权限）</div></div><button type="button" class="ew-action">保存设置 ${icon('save')}</button></div>
+          <div class="ew-setting-row"><label for="ew-family-name"><strong>家庭名称</strong><div class="ew-header-note">显示在首页顶部</div></label><input id="ew-family-name" class="ew-input" value="喵屋"></div>
+          <div class="ew-setting-row"><label for="ew-breakfast"><strong>早餐提醒</strong><div class="ew-header-note">仅用于站内提醒，不是订单截止时间</div></label><input id="ew-breakfast" class="ew-input" type="time" value="07:00"></div>
+          <div class="ew-setting-row"><label for="ew-lunch"><strong>午餐提醒</strong></label><input id="ew-lunch" class="ew-input" type="time" value="09:30"></div>
+          <div class="ew-setting-row"><label for="ew-dinner"><strong>晚餐提醒</strong></label><input id="ew-dinner" class="ew-input" type="time" value="15:30"></div>
+          <div class="ew-setting-row"><div><strong>成员与权限</strong><div class="ew-header-note">为家庭成员开启或关闭菜单编辑权限</div></div><button type="button" class="ew-action-secondary">管理成员</button></div>
+          <div class="ew-setting-row"><div><strong>站内提醒</strong><div class="ew-header-note">菜品池更新 · 订单变化 · 未点餐提醒</div></div><span class="ew-status ew-status-green">${icon('check')} 已开启</span></div>
+          <div class="ew-setting-row"><div><strong>家庭成员邀请码</strong><div class="ew-header-note">重新生成后旧码立即失效，新码仅显示一次</div></div><div class="ew-sticky-summary"><span class="ew-summary-value">••••••</span><button type="button" class="ew-action-secondary">重新生成</button></div></div>`, 'settings');
       }
 
       const flowDetails = [
-        ['维护菜品池', '管理员维护长期复用的菜品、适用餐次与自定义类型。'],
-        ['浏览菜品池', '孕妇选择日期和餐次，再按左侧类型筛选可选菜品。'],
-        ['自定义点菜', '选择一道或多道菜，设置份量和备注。'],
-        ['已下单', '孕妇提交即成立，不需要管理员再次确认。'],
-        ['已出餐', '管理员完成备餐后推进订单状态。'],
-        ['已完成与评价', '订单完成后，孕妇记录实际用餐评价。']
+        ['维护菜品池与图片库', '管理员与菜单编辑成员维护长期复用的菜品、餐次类别、自定义类型和家庭图片库。'],
+        ['筛选菜品', '家庭成员选择日期和餐次，再按左侧类型导航筛选可选菜品。'],
+        ['自定义点菜', '选择一道或多道菜，设置数量与加料/去料；不设置份量，份量由实际备餐决定。'],
+        ['提交订单', '提交即成功进入已点餐；订单日之前可修改或取消。'],
+        ['订单日 0 点自动锁定', '系统在订单日 0 点自动锁定；之后任何人不能修改或取消，只能记录用餐结果。'],
+        ['标记用餐结果与评价', '管理员标记已用餐/未用餐（不可撤销）；已用餐订单由点餐人提交评价。']
       ];
 
       function flowNode(index, title, note) {
@@ -1071,13 +1200,13 @@
       function renderFlow() {
         const selected = flowDetails[state.flowStep];
         return `<section class="ew-flow">
-          <div class="ew-flow-head"><div><h2 class="ew-flow-title">点菜到评价</h2><div class="ew-subtitle">双角色协作流程</div></div><span class="ew-flow-status">状态主线：已下单 → 已出餐 → 已完成</span></div>
-          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('shield-check')} 管理员</div><div class="ew-flow-steps">${flowNode(0, '维护菜品池', '餐次多选 · 类型自定义')}<div></div><div></div></div></div>
-          <div class="ew-flow-transfer">${icon('arrow-down')} 固定菜品池长期可见</div>
-          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('user-round')} 孕妇</div><div class="ew-flow-steps">${flowNode(1, '筛选菜品', '日期 + 餐次 + 类型')}${flowNode(2, '自定义点菜', '菜品 + 份量 + 备注')}${flowNode(3, '提交订单', '立即成为已下单')}</div></div>
-          <div class="ew-flow-transfer">${icon('arrow-down')} 进入管理员待办</div>
-          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('shield-check')} 管理员</div><div class="ew-flow-steps"><div></div>${flowNode(4, '标记已出餐', '餐食准备完成')}${flowNode(5, '标记已完成', '结束本餐')}</div></div>
-          <div class="ew-branch"><span class="ew-branch-line">无法备餐 → 需改菜</span><span>${icon('arrow-right')}</span><span>孕妇重新选择 → 已下单</span></div>
+          <div class="ew-flow-head"><div><h2 class="ew-flow-title">从点菜到评价</h2><div class="ew-subtitle">双角色协作流程 · 状态只有待点餐 / 已点餐</div></div><span class="ew-flow-status">锁定与用餐结果是独立字段：已点餐 →（0 点）已锁定 → 已用餐 / 未用餐</span></div>
+          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('shield-check')} 管理员</div><div class="ew-flow-steps">${flowNode(0, '维护菜品池', '餐次多选 · 类型自定义 · 图片库')}<div></div><div></div></div></div>
+          <div class="ew-flow-transfer">${icon('arrow-down')} 固定菜品池长期可见 · 与日期无关</div>
+          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('user-round')} 家庭成员</div><div class="ew-flow-steps">${flowNode(1, '筛选菜品', '日期 + 餐次 + 类型')}${flowNode(2, '自定义点菜', '菜品 + 数量 + 备注')}${flowNode(3, '提交订单', '立即成为已点餐')}</div></div>
+          <div class="ew-flow-transfer">${icon('arrow-down')} 订单日 0 点系统自动锁定：不可修改或取消</div>
+          <div class="ew-flow-lane"><div class="ew-lane-name">${icon('shield-check')} 管理员</div><div class="ew-flow-steps">${flowNode(4, '锁定与用餐', '0 点自动锁定后记录结果')}${flowNode(5, '标记与评价', '已用餐 / 未用餐，已用餐可评价')}<div></div></div></div>
+          <div class="ew-branch"><span class="ew-branch-line">无法备餐 → 停用菜品（下一订单周期生效）</span><span>${icon('arrow-right')}</span><span>未用餐 → 记录原因，不改变订单内容</span></div>
           <div class="ew-flow-detail"><strong>${selected[0]}：</strong>${selected[1]}</div>
         </section>`;
       }
@@ -1085,7 +1214,7 @@
       function renderScreenTabs() {
         const items = screens[state.mode];
         screenTabs.innerHTML = items.map(([id, label]) => {
-          const active = state.mode === 'diner' ? currentDinerScreen() === id : currentAdminScreen() === id;
+          const active = state.mode === 'member' ? currentMemberScreen() === id : currentAdminScreen() === id;
           return `<button type="button" class="ew-screen-tab" data-${state.mode}-screen="${id}" role="tab" aria-selected="${active}">${label}</button>`;
         }).join('');
       }
@@ -1097,9 +1226,9 @@
             render();
           };
         });
-        root.querySelectorAll('[data-diner-screen]').forEach((button) => button.addEventListener('click', () => {
-          state.mode = 'diner';
-          state.dinerScreen = button.dataset.dinerScreen;
+        root.querySelectorAll('[data-member-screen]').forEach((button) => button.addEventListener('click', () => {
+          state.mode = 'member';
+          state.memberScreen = button.dataset.memberScreen;
           render();
         }));
         root.querySelectorAll('[data-admin-screen]').forEach((button) => button.addEventListener('click', () => {
@@ -1128,8 +1257,8 @@
         }));
         root.querySelectorAll('[data-submit-order]').forEach((button) => button.addEventListener('click', () => {
           if (state.selectedDishes.size === 0) return;
-          state.adminStatus = 'SUBMITTED';
-          state.dinerScreen = 'order';
+          state.order = { locked: false, mealResult: null };
+          state.memberScreen = 'order';
           render();
         }));
         root.querySelectorAll('[data-score]').forEach((button) => button.addEventListener('click', () => {
@@ -1140,8 +1269,15 @@
           state.satiety = button.dataset.satiety;
           render();
         }));
-        root.querySelectorAll('[data-status]').forEach((button) => button.addEventListener('click', () => {
-          state.adminStatus = button.dataset.status;
+        /* 演示动作：模拟订单日到达（真实系统由服务端在订单日 0 点执行）。 */
+        root.querySelectorAll('[data-lock]').forEach((button) => button.addEventListener('click', () => {
+          state.order.locked = true;
+          render();
+        }));
+        /* 用餐结果：EATEN / UNEATEN，不可重复标记（演示中标记后入口替换为只读说明）。 */
+        root.querySelectorAll('[data-result]').forEach((button) => button.addEventListener('click', () => {
+          state.order.locked = true;
+          state.order.mealResult = button.dataset.result;
           render();
         }));
         root.querySelectorAll('[data-flow-step]').forEach((button) => button.addEventListener('click', () => {
@@ -1153,17 +1289,19 @@
       function render() {
         root.querySelectorAll('[data-mode]').forEach((button) => button.setAttribute('aria-selected', String(button.dataset.mode === state.mode)));
         renderScreenTabs();
-        if (state.mode === 'diner') {
+        if (state.mode === 'member') {
           stage.innerHTML = {
-            today: renderDinerToday,
-            menu: renderDinerMenu,
-            order: renderDinerOrder,
-            review: renderDinerReview
-          }[state.dinerScreen]();
+            today: renderMemberToday,
+            menu: renderMemberMenu,
+            order: renderMemberOrder,
+            review: renderMemberReview,
+            me: renderMemberMe
+          }[state.memberScreen]();
         } else if (state.mode === 'admin') {
           stage.innerHTML = {
             dashboard: renderAdminDashboard,
             menus: renderAdminMenus,
+            images: renderAdminImages,
             orders: renderAdminOrders,
             settings: renderAdminSettings
           }[state.adminScreen]();
