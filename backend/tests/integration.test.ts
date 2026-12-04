@@ -137,6 +137,7 @@ describe('family setup and menu edit permission', () => {
     expect(momOrder.status).toBe(201);
     expect(momOrder.body.data.status).toBe('PLACED');
     expect(momOrder.body.data.locked).toBe(false);
+    expect(momOrder.body.data.items[0].dishName).toBe('番茄炒蛋');
     const orderId = momOrder.body.data.id as string;
 
     const duplicated = await mom.post('/api/v1/orders')
@@ -151,6 +152,7 @@ describe('family setup and menu edit permission', () => {
       .send({ ...orderBody, version: 1, note: '多放葱' });
     expect(patched.status).toBe(200);
     expect(patched.body.data.note).toBe('多放葱');
+    expect(patched.body.data.items[0].dishName).toBe('番茄炒蛋');
 
     // 6.1 管理员为自己下单不需要「代操作原因」（回归：旧实现无条件校验导致 422）
     // 注意：测试菜品适用午餐/晚餐，因此这里用 lunch（不同日期餐次与用例 6/7 不冲突）
