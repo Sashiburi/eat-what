@@ -1,6 +1,7 @@
 import { Router as createRouter, type Response, type Router } from 'express';
 import { createHash } from 'node:crypto';
 import { AppError } from '../../lib/errors.js';
+import { pathParam } from '../../lib/http.js';
 import { createUlid } from '../../lib/ids.js';
 import { businessDateWindow, nowUtc } from '../../lib/time.js';
 import type { AppEnv } from '../../config/env.js';
@@ -113,7 +114,8 @@ export function createOrderRouter(database: DatabaseHandle, env: AppEnv): Router
   router.get('/orders/:orderId', authenticated, (req, res, next) => {
     try {
       const current = currentMember(res);
-      const order = fetchOrder(database, current.familyId, req.params.orderId);
+      const orderId = pathParam(req.params.orderId);
+      const order = fetchOrder(database, current.familyId, orderId);
       if (!order || (current.role === 'DINER' && order.memberId !== current.id)) throw new AppError(404, 'NOT_FOUND', '订单不存在');
       respond(res, order);
     } catch (error) { next(error); }
@@ -145,8 +147,9 @@ export function createOrderRouter(database: DatabaseHandle, env: AppEnv): Router
   router.patch('/orders/:orderId', authenticated, (req, res, next) => {
     try {
       const current = currentMember(res);
+      const orderId = pathParam(req.params.orderId);
       const input = orderPatchSchema.parse(req.body) as OrderPatchInput;
-      const order = fetchOrder(database, current.familyId, req.params.orderId);
+      const order = fetchOrder(database, current.familyId, orderId);
       if (!order || (current.role === 'DINER' && order.memberId !== current.id)) throw new AppError(404, 'NOT_FOUND', '订单不存在');
       if (order.status === 'COMPLETED') throw new AppError(422, 'INVALID_STATUS_TRANSITION', '已完成订单不可修改');
       if (current.role === 'DINER' && !['SUBMITTED', 'CHANGE_REQUIRED'].includes(String(order.status))) throw new AppError(422, 'INVALID_STATUS_TRANSITION', '当前订单状态不可由孕妇修改');
@@ -156,23 +159,24 @@ export function createOrderRouter(database: DatabaseHandle, env: AppEnv): Router
       const snapshots = validateDishAndSnapshot(database, current.familyId, input.mealType, input);
       const now = nowUtc();
       database.sqlite.transaction(() => {
-        const result = database.sqlite.prepare('UPDATE orders SET order_date = ?, meal_type = ?, note = ?, expected_at = ?, version = version + 1, status = \'SUBMITTED\', updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(input.date, input.mealType, input.note, input.expectedAt ?? null, now, req.params.orderId, current.familyId, input.version);
+        const result = database.sqlite.prepare('UPDATE orders SET order_date = ?, meal_type = ?, note = ?, expected_at = ?, version = version + 1, status = \'SUBMITTED\', updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(input.date, input.mealType, input.note, input.expectedAt ?? null, now, orderId, current.familyId, input.version);
         if (result.changes === 0) throw new AppError(409, 'ORDER_VERSION_CONFLICT', '订单已被更新，请刷新后重试');
-        writeItems(database, req.params.orderId, input, snapshots, now);
-        database.sqlite.prepare('INSERT INTO order_status_logs (id, order_id, actor_member_id, from_status, to_status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(createUlid(), req.params.orderId, current.id, String(order.status), 'SUBMITTED', input.adminOverride?.reason ?? '', now, now);
-        notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'ORDER_MODIFIED', title: '订单内容已更新', body: `${String(input.date)} ${String(input.mealType)} 的点菜内容已更新`, entityType: 'ORDER', entityId: req.params.orderId, dedupeKey: `order-modified:${req.params.orderId}:${input.version + 1}`, now });
-        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'ORDER_MODIFIED', entityType: 'ORDER', entityId: req.params.orderId, summary: { date: input.date, mealType: input.mealType, itemCount: input.items.length, version: input.version + 1, reasonProvided: Boolean(input.adminOverride?.reason) }, requestId: String(res.locals.requestId), now });
+        writeItems(database, orderId, input, snapshots, now);
+        database.sqlite.prepare('INSERT INTO order_status_logs (id, order_id, actor_member_id, from_status, to_status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(createUlid(), orderId, current.id, String(order.status), 'SUBMITTED', input.adminOverride?.reason ?? '', now, now);
+        notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'ORDER_MODIFIED', title: '订单内容已更新', body: `${String(input.date)} ${String(input.mealType)} 的点菜内容已更新`, entityType: 'ORDER', entityId: orderId, dedupeKey: `order-modified:${orderId}:${input.version + 1}`, now });
+        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'ORDER_MODIFIED', entityType: 'ORDER', entityId: orderId, summary: { date: input.date, mealType: input.mealType, itemCount: input.items.length, version: input.version + 1, reasonProvided: Boolean(input.adminOverride?.reason) }, requestId: String(res.locals.requestId), now });
       })();
-      respond(res, fetchOrder(database, current.familyId, req.params.orderId));
+      respond(res, fetchOrder(database, current.familyId, orderId));
     } catch (error) { next(error); }
   });
 
   router.post('/orders/:orderId/status', authenticated, (req, res, next) => {
     try {
       const current = currentMember(res);
+      const orderId = pathParam(req.params.orderId);
       if (current.role !== 'ADMIN') throw new AppError(403, 'FORBIDDEN', '仅管理员可以更新订单状态');
       const input = orderStatusSchema.parse(req.body) as OrderStatusInput;
-      const order = fetchOrder(database, current.familyId, req.params.orderId);
+      const order = fetchOrder(database, current.familyId, orderId);
       if (!order) throw new AppError(404, 'NOT_FOUND', '订单不存在');
       const from = String(order.status);
       const allowed = (from === 'SUBMITTED' && ['SERVED', 'CHANGE_REQUIRED', 'CANCELLED'].includes(input.targetStatus)) || (from === 'SERVED' && ['COMPLETED', 'SUBMITTED', 'CHANGE_REQUIRED', 'CANCELLED'].includes(input.targetStatus)) || (from === 'CHANGE_REQUIRED' && input.targetStatus === 'SUBMITTED') || (from === 'CANCELLED' && input.targetStatus === 'SUBMITTED');
@@ -180,22 +184,23 @@ export function createOrderRouter(database: DatabaseHandle, env: AppEnv): Router
       if (['CHANGE_REQUIRED', 'CANCELLED', 'SUBMITTED'].includes(input.targetStatus) && !input.reason) throw new AppError(422, 'VALIDATION_ERROR', '状态修正必须填写原因');
       const now = nowUtc();
       database.sqlite.transaction(() => {
-        const result = database.sqlite.prepare('UPDATE orders SET status = ?, version = version + 1, completed_at = CASE WHEN ? = \'COMPLETED\' THEN ? ELSE completed_at END, cancelled_at = CASE WHEN ? = \'CANCELLED\' THEN ? WHEN ? = \'SUBMITTED\' THEN NULL ELSE cancelled_at END, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(input.targetStatus, input.targetStatus, now, input.targetStatus, now, input.targetStatus, now, req.params.orderId, current.familyId, input.version);
+        const result = database.sqlite.prepare('UPDATE orders SET status = ?, version = version + 1, completed_at = CASE WHEN ? = \'COMPLETED\' THEN ? ELSE completed_at END, cancelled_at = CASE WHEN ? = \'CANCELLED\' THEN ? WHEN ? = \'SUBMITTED\' THEN NULL ELSE cancelled_at END, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(input.targetStatus, input.targetStatus, now, input.targetStatus, now, input.targetStatus, now, orderId, current.familyId, input.version);
         if (result.changes === 0) throw new AppError(409, 'ORDER_VERSION_CONFLICT', '订单已被更新，请刷新后重试');
-        database.sqlite.prepare('INSERT INTO order_status_logs (id, order_id, actor_member_id, from_status, to_status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(createUlid(), req.params.orderId, current.id, from, input.targetStatus, input.reason, now, now);
+        database.sqlite.prepare('INSERT INTO order_status_logs (id, order_id, actor_member_id, from_status, to_status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(createUlid(), orderId, current.id, from, input.targetStatus, input.reason, now, now);
         const notificationType = input.targetStatus === 'CHANGE_REQUIRED' ? 'CHANGE_REQUIRED' : input.targetStatus === 'CANCELLED' ? 'ORDER_CANCELLED' : 'ORDER_STATUS_CHANGED';
-        notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: notificationType, title: input.targetStatus === 'CHANGE_REQUIRED' ? '订单需要重新点菜' : '订单状态有更新', body: `订单状态：${from} -> ${input.targetStatus}`, entityType: 'ORDER', entityId: req.params.orderId, dedupeKey: `order-status:${req.params.orderId}:${input.version + 1}:${input.targetStatus}`, now });
-        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'ORDER_STATUS_CHANGED', entityType: 'ORDER', entityId: req.params.orderId, summary: { from, to: input.targetStatus, version: input.version + 1, reasonProvided: Boolean(input.reason) }, requestId: String(res.locals.requestId), now });
+        notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: notificationType, title: input.targetStatus === 'CHANGE_REQUIRED' ? '订单需要重新点菜' : '订单状态有更新', body: `订单状态：${from} -> ${input.targetStatus}`, entityType: 'ORDER', entityId: orderId, dedupeKey: `order-status:${orderId}:${input.version + 1}:${input.targetStatus}`, now });
+        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'ORDER_STATUS_CHANGED', entityType: 'ORDER', entityId: orderId, summary: { from, to: input.targetStatus, version: input.version + 1, reasonProvided: Boolean(input.reason) }, requestId: String(res.locals.requestId), now });
       })();
-      respond(res, fetchOrder(database, current.familyId, req.params.orderId));
+      respond(res, fetchOrder(database, current.familyId, orderId));
     } catch (error) { next(error); }
   });
 
   router.post('/orders/:orderId/cancel', authenticated, (req, res, next) => {
     try {
       const current = currentMember(res);
+      const orderId = pathParam(req.params.orderId);
       const input = orderCancelSchema.parse(req.body) as { reason: string; version: number };
-      const order = fetchOrder(database, current.familyId, req.params.orderId);
+      const order = fetchOrder(database, current.familyId, orderId);
       if (!order || (current.role === 'DINER' && order.memberId !== current.id)) throw new AppError(404, 'NOT_FOUND', '订单不存在');
       if (current.role === 'DINER') assertDateAndCutoff({ date: String(order.date), mealType: String(order.mealType) }, current, database, false);
       if (order.status === 'COMPLETED' || order.status === 'CANCELLED') throw new AppError(422, 'INVALID_STATUS_TRANSITION', '当前订单状态不可取消');
@@ -203,13 +208,13 @@ export function createOrderRouter(database: DatabaseHandle, env: AppEnv): Router
       if (current.role === 'ADMIN' && !input.reason) throw new AppError(422, 'VALIDATION_ERROR', '管理员取消订单必须填写原因');
       const now = nowUtc();
       database.sqlite.transaction(() => {
-        const result = database.sqlite.prepare('UPDATE orders SET status = \'CANCELLED\', version = version + 1, cancelled_at = ?, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(now, now, req.params.orderId, current.familyId, input.version);
+        const result = database.sqlite.prepare('UPDATE orders SET status = \'CANCELLED\', version = version + 1, cancelled_at = ?, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(now, now, orderId, current.familyId, input.version);
         if (result.changes === 0) throw new AppError(409, 'ORDER_VERSION_CONFLICT', '订单已被更新，请刷新后重试');
-        database.sqlite.prepare('INSERT INTO order_status_logs (id, order_id, actor_member_id, from_status, to_status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(createUlid(), req.params.orderId, current.id, String(order.status), 'CANCELLED', input.reason, now, now);
-        notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'ORDER_CANCELLED', title: '订单已取消', body: `${String(order.date)} ${String(order.mealType)} 的订单已取消`, entityType: 'ORDER', entityId: req.params.orderId, dedupeKey: `order-status:${req.params.orderId}:${input.version + 1}:CANCELLED`, now });
-        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'ORDER_CANCELLED', entityType: 'ORDER', entityId: req.params.orderId, summary: { version: input.version + 1, reasonProvided: Boolean(input.reason) }, requestId: String(res.locals.requestId), now });
+        database.sqlite.prepare('INSERT INTO order_status_logs (id, order_id, actor_member_id, from_status, to_status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(createUlid(), orderId, current.id, String(order.status), 'CANCELLED', input.reason, now, now);
+        notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'ORDER_CANCELLED', title: '订单已取消', body: `${String(order.date)} ${String(order.mealType)} 的订单已取消`, entityType: 'ORDER', entityId: orderId, dedupeKey: `order-status:${orderId}:${input.version + 1}:CANCELLED`, now });
+        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'ORDER_CANCELLED', entityType: 'ORDER', entityId: orderId, summary: { version: input.version + 1, reasonProvided: Boolean(input.reason) }, requestId: String(res.locals.requestId), now });
       })();
-      respond(res, fetchOrder(database, current.familyId, req.params.orderId));
+      respond(res, fetchOrder(database, current.familyId, orderId));
     } catch (error) { next(error); }
   });
 

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { AppError } from '../../lib/errors.js';
+import { pathParam } from '../../lib/http.js';
 import { createInviteCode, createSessionToken, hmacSha256, secretsEqual } from '../../lib/crypto.js';
 import { addDays, businessDate, nowUtc } from '../../lib/time.js';
 import { createUlid } from '../../lib/ids.js';
@@ -247,12 +248,13 @@ export function createAuthRouter(database: DatabaseHandle, env: AppEnv): Router 
   router.put('/settings/meals/:mealType', requireMember(database, env), (req, res, next) => {
     try {
       const member = res.locals.member as MemberSession;
+      const mealType = pathParam(req.params.mealType);
       if (member.role !== 'ADMIN') throw new AppError(403, 'FORBIDDEN', '仅管理员可以修改餐次设置');
-      if (!['breakfast', 'lunch', 'dinner'].includes(req.params.mealType)) throw new AppError(400, 'VALIDATION_ERROR', '餐次参数无效');
+      if (!['breakfast', 'lunch', 'dinner'].includes(mealType)) throw new AppError(400, 'VALIDATION_ERROR', '餐次参数无效');
       const input = mealSettingSchema.parse(req.body);
-      const result = database.sqlite.prepare('UPDATE meal_settings SET cutoff_time = ?, reminder_times_json = ?, version = version + 1, updated_at = ? WHERE family_id = ? AND meal_type = ? AND version = ?').run(input.cutoffTime, JSON.stringify(input.reminderTimes), nowUtc(), member.familyId, req.params.mealType, input.version);
+      const result = database.sqlite.prepare('UPDATE meal_settings SET cutoff_time = ?, reminder_times_json = ?, version = version + 1, updated_at = ? WHERE family_id = ? AND meal_type = ? AND version = ?').run(input.cutoffTime, JSON.stringify(input.reminderTimes), nowUtc(), member.familyId, mealType, input.version);
       if (result.changes === 0) throw new AppError(409, 'RESOURCE_VERSION_CONFLICT', '餐次设置已被更新，请刷新后重试');
-      res.json({ data: { mealType: req.params.mealType, cutoffTime: input.cutoffTime, reminderTimes: input.reminderTimes, version: input.version + 1 }, meta: { requestId: res.locals.requestId } });
+      res.json({ data: { mealType: mealType, cutoffTime: input.cutoffTime, reminderTimes: input.reminderTimes, version: input.version + 1 }, meta: { requestId: res.locals.requestId } });
     } catch (error) {
       next(error);
     }

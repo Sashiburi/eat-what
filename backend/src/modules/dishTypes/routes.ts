@@ -1,5 +1,6 @@
 import { Router as createRouter, type Response, type Router } from 'express';
 import { AppError } from '../../lib/errors.js';
+import { pathParam } from '../../lib/http.js';
 import { createUlid } from '../../lib/ids.js';
 import { nowUtc } from '../../lib/time.js';
 import type { AppEnv } from '../../config/env.js';
@@ -77,8 +78,9 @@ export function createDishTypeRouter(database: DatabaseHandle, env: AppEnv): Rou
   router.patch('/dish-types/:dishTypeId', authenticated, (req, res, next) => {
     try {
       const current = requireAdmin(res);
+      const dishTypeId = pathParam(req.params.dishTypeId);
       const input = dishTypePatchSchema.parse(req.body) as DishTypePatchInput;
-      const existing = database.sqlite.prepare('SELECT id, name, display_order AS displayOrder, version FROM dish_types WHERE id = ? AND family_id = ?').get(req.params.dishTypeId, current.familyId) as { id: string; name: string; displayOrder: number; version: number } | undefined;
+      const existing = database.sqlite.prepare('SELECT id, name, display_order AS displayOrder, version FROM dish_types WHERE id = ? AND family_id = ?').get(dishTypeId, current.familyId) as { id: string; name: string; displayOrder: number; version: number } | undefined;
       if (!existing) throw new AppError(404, 'NOT_FOUND', '菜品类型不存在');
       const name = input.name ?? existing.name;
       const displayOrder = input.displayOrder ?? existing.displayOrder;
@@ -100,15 +102,16 @@ export function createDishTypeRouter(database: DatabaseHandle, env: AppEnv): Rou
     router.post(`/dish-types/:dishTypeId/${action}`, authenticated, (req, res, next) => {
       try {
         const current = requireAdmin(res);
+        const dishTypeId = pathParam(req.params.dishTypeId);
         const input = dishTypeActionSchema.parse(req.body);
         const status = action === 'activate' ? 'ACTIVE' : 'INACTIVE';
         const result = database.sqlite.transaction(() => {
           const now = nowUtc();
-          const update = database.sqlite.prepare('UPDATE dish_types SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(status, now, req.params.dishTypeId, current.familyId, input.version);
+          const update = database.sqlite.prepare('UPDATE dish_types SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(status, now, dishTypeId, current.familyId, input.version);
           if (update.changes === 0) throw new AppError(409, 'RESOURCE_VERSION_CONFLICT', '菜品类型已被更新，请刷新后重试');
-          notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'DISH_POOL_UPDATED', title: '菜品池有更新', body: `${status === 'ACTIVE' ? '启用了' : '停用了'}一个菜品类型`, entityType: 'DISH_TYPE', entityId: req.params.dishTypeId, dedupeKey: `dish-type:${current.familyId}:${req.params.dishTypeId}:${input.version + 1}`, now });
-          writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: status === 'ACTIVE' ? 'DISH_TYPE_ACTIVATED' : 'DISH_TYPE_DEACTIVATED', entityType: 'DISH_TYPE', entityId: req.params.dishTypeId, summary: { status, version: input.version + 1 }, requestId: String(res.locals.requestId), now });
-          return { id: req.params.dishTypeId, status, version: input.version + 1 };
+          notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'DISH_POOL_UPDATED', title: '菜品池有更新', body: `${status === 'ACTIVE' ? '启用了' : '停用了'}一个菜品类型`, entityType: 'DISH_TYPE', entityId: dishTypeId, dedupeKey: `dish-type:${current.familyId}:${dishTypeId}:${input.version + 1}`, now });
+          writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: status === 'ACTIVE' ? 'DISH_TYPE_ACTIVATED' : 'DISH_TYPE_DEACTIVATED', entityType: 'DISH_TYPE', entityId: dishTypeId, summary: { status, version: input.version + 1 }, requestId: String(res.locals.requestId), now });
+          return { id: dishTypeId, status, version: input.version + 1 };
         })();
         respond(res, result);
       } catch (error) {

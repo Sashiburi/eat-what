@@ -1,5 +1,6 @@
 import { Router as createRouter, type Response, type Router } from 'express';
 import { AppError } from '../../lib/errors.js';
+import { pathParam } from '../../lib/http.js';
 import { createUlid } from '../../lib/ids.js';
 import { nowUtc } from '../../lib/time.js';
 import type { AppEnv } from '../../config/env.js';
@@ -118,7 +119,8 @@ export function createDishRouter(database: DatabaseHandle, env: AppEnv): Router 
   router.get('/dishes/:dishId', authenticated, (req, res, next) => {
     try {
       const current = currentMember(res);
-      const dish = fetchDish(database, current.familyId, req.params.dishId);
+      const dishId = pathParam(req.params.dishId);
+      const dish = fetchDish(database, current.familyId, dishId);
       if (!dish || (current.role === 'DINER' && dish.status !== 'ACTIVE')) throw new AppError(404, 'NOT_FOUND', '菜品不存在');
       respond(res, dish);
     } catch (error) { next(error); }
@@ -142,9 +144,10 @@ export function createDishRouter(database: DatabaseHandle, env: AppEnv): Router 
   router.patch('/dishes/:dishId', authenticated, (req, res, next) => {
     try {
       const current = adminMember(res);
+      const dishId = pathParam(req.params.dishId);
       const input = dishPatchSchema.parse(req.body) as DishPatchInput;
       const result = database.sqlite.transaction(() => {
-        const dish = writeDish(database, current.familyId, input, req.params.dishId, input.version);
+        const dish = writeDish(database, current.familyId, input, dishId, input.version);
         const now = nowUtc();
         notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'DISH_POOL_UPDATED', title: '菜品池有更新', body: `更新了菜品“${String(dish.name)}”`, entityType: 'DISH', entityId: String(dish.id), dedupeKey: `dish-pool:${current.familyId}:${String(dish.id)}:${String(dish.version)}`, now });
         writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'DISH_UPDATED', entityType: 'DISH', entityId: String(dish.id), summary: { version: dish.version, applicableMeals: dish.applicableMeals, dishTypeCount: (dish.dishTypes as unknown[]).length }, requestId: String(res.locals.requestId), now });
@@ -157,14 +160,15 @@ export function createDishRouter(database: DatabaseHandle, env: AppEnv): Router 
   router.post('/dishes/:dishId/duplicate', authenticated, (req, res, next) => {
     try {
       const current = adminMember(res);
-      const source = fetchDish(database, current.familyId, req.params.dishId);
+      const dishId = pathParam(req.params.dishId);
+      const source = fetchDish(database, current.familyId, dishId);
       if (!source) throw new AppError(404, 'NOT_FOUND', '菜品不存在');
       const input = dishCreateSchema.parse({ name: `${String(source.name)}（副本）`, imageUrl: source.imageUrl, description: source.description, ingredients: source.ingredients, tasteTags: source.tasteTags, nutritionTags: source.nutritionTags, applicableMeals: source.applicableMeals, dishTypeIds: (source.dishTypes as Array<{ id: string }>).map((type) => type.id), defaultServing: source.defaultServing, servingNote: source.servingNote, options: source.options, prepMinutes: source.prepMinutes, displayOrder: Number(source.displayOrder) + 1, recommended: false, adminNote: source.adminNote });
       const result = database.sqlite.transaction(() => {
         const dish = writeDish(database, current.familyId, input, '');
         const now = nowUtc();
         notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'DISH_POOL_UPDATED', title: '菜品池有更新', body: `新增了菜品“${String(dish.name)}”`, entityType: 'DISH', entityId: String(dish.id), dedupeKey: `dish-pool:${current.familyId}:${String(dish.id)}:${String(dish.version)}`, now });
-        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'DISH_DUPLICATED', entityType: 'DISH', entityId: String(dish.id), summary: { sourceDishId: req.params.dishId, version: dish.version }, requestId: String(res.locals.requestId), now });
+        writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: 'DISH_DUPLICATED', entityType: 'DISH', entityId: String(dish.id), summary: { sourceDishId: dishId, version: dish.version }, requestId: String(res.locals.requestId), now });
         return dish;
       })();
       respond(res, result, 201);
@@ -175,15 +179,16 @@ export function createDishRouter(database: DatabaseHandle, env: AppEnv): Router 
     router.post(`/dishes/:dishId/${action}`, authenticated, (req, res, next) => {
       try {
         const current = adminMember(res);
+        const dishId = pathParam(req.params.dishId);
         const input = dishActionSchema.parse(req.body);
         const status = action === 'activate' ? 'ACTIVE' : 'INACTIVE';
         const result = database.sqlite.transaction(() => {
           const now = nowUtc();
-          const update = database.sqlite.prepare('UPDATE dishes SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(status, now, req.params.dishId, current.familyId, input.version);
+          const update = database.sqlite.prepare('UPDATE dishes SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND family_id = ? AND version = ?').run(status, now, dishId, current.familyId, input.version);
           if (update.changes === 0) throw new AppError(409, 'RESOURCE_VERSION_CONFLICT', '菜品已被更新，请刷新后重试');
-          notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'DISH_POOL_UPDATED', title: '菜品池有更新', body: `${status === 'ACTIVE' ? '启用了' : '停用了'}一道菜品`, entityType: 'DISH', entityId: req.params.dishId, dedupeKey: `dish-pool:${current.familyId}:${req.params.dishId}:${input.version + 1}`, now });
-          writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: status === 'ACTIVE' ? 'DISH_ACTIVATED' : 'DISH_DEACTIVATED', entityType: 'DISH', entityId: req.params.dishId, summary: { status, version: input.version + 1 }, requestId: String(res.locals.requestId), now });
-          return { id: req.params.dishId, status, version: input.version + 1 };
+          notifyFamily(database, { familyId: current.familyId, actorMemberId: current.id, type: 'DISH_POOL_UPDATED', title: '菜品池有更新', body: `${status === 'ACTIVE' ? '启用了' : '停用了'}一道菜品`, entityType: 'DISH', entityId: dishId, dedupeKey: `dish-pool:${current.familyId}:${dishId}:${input.version + 1}`, now });
+          writeAuditLog(database, { familyId: current.familyId, actorMemberId: current.id, action: status === 'ACTIVE' ? 'DISH_ACTIVATED' : 'DISH_DEACTIVATED', entityType: 'DISH', entityId: dishId, summary: { status, version: input.version + 1 }, requestId: String(res.locals.requestId), now });
+          return { id: dishId, status, version: input.version + 1 };
         })();
         respond(res, result);
       } catch (error) { next(error); }

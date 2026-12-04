@@ -3,7 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import pino from 'pino';
-import pinoHttp from 'pino-http';
+import { pinoHttp } from 'pino-http';
 import type { AppEnv } from './config/env.js';
 import type { DatabaseHandle } from './db/client.js';
 import { errorHandler } from './middleware/errorHandler.js';
