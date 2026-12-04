@@ -8,6 +8,16 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    languageOptions: {
+      parserOptions: {
+        // Enable type-aware linting (required by rules such as
+        // @typescript-eslint/no-floating-promises) using the TS project service.
+        projectService: {
+          allowDefaultProject: ['*.js']
+        },
+        tsconfigRootDir: import.meta.dirname
+      }
+    },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
