@@ -52,7 +52,7 @@ function fetchOrder(database: DatabaseHandle, familyId: string, orderId: string)
     WHERE o.id = ? AND o.family_id = ?
   `).get(orderId, familyId) as Record<string, unknown> | undefined;
   if (!order) return undefined;
-  const items = database.sqlite.prepare('SELECT id, dish_id AS dishId, quantity, selected_options_json AS selectedOptionsJson, snapshot_json AS snapshotJson, display_order AS displayOrder FROM order_items WHERE order_id = ? ORDER BY display_order ASC').all(orderId) as Array<Record<string, unknown>>;
+  const items = database.sqlite.prepare("SELECT id, dish_id AS dishId, quantity, COALESCE(json_extract(snapshot_json, '$.name'), '') AS dishName, selected_options_json AS selectedOptionsJson, snapshot_json AS snapshotJson, display_order AS displayOrder FROM order_items WHERE order_id = ? ORDER BY display_order ASC").all(orderId) as Array<Record<string, unknown>>;
   const logs = database.sqlite.prepare('SELECT id, actor_member_id AS actorMemberId, event, from_value AS fromValue, to_value AS toValue, reason, created_at AS createdAt FROM order_status_logs WHERE order_id = ? ORDER BY created_at ASC').all(orderId);
   const review = database.sqlite.prepare('SELECT id, taste_score AS tasteScore, satiety, eat_again AS eatAgain, comment, created_at AS createdAt, updated_at AS updatedAt FROM meal_reviews WHERE order_id = ?').get(orderId) as Record<string, unknown> | undefined;
   const orderDate = String(order.orderDate);
