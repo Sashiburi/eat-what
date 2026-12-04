@@ -7,7 +7,9 @@ CREATE TABLE `families` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE UNIQUE INDEX `families_invite_code_digest_uq` ON `families` (`invite_code_digest`);
+--> statement-breakpoint
 
 CREATE TABLE `members` (
   `id` text PRIMARY KEY NOT NULL,
@@ -20,9 +22,13 @@ CREATE TABLE `members` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX `members_family_idx` ON `members` (`family_id`);
+--> statement-breakpoint
 CREATE UNIQUE INDEX `members_active_admin_uq` ON `members` (`family_id`) WHERE `active` = 1 AND `role` = 'ADMIN';
+--> statement-breakpoint
 CREATE UNIQUE INDEX `members_active_diner_uq` ON `members` (`family_id`) WHERE `active` = 1 AND `role` = 'DINER';
+--> statement-breakpoint
 
 CREATE TABLE `sessions` (
   `id` text PRIMARY KEY NOT NULL,
@@ -35,8 +41,11 @@ CREATE TABLE `sessions` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE UNIQUE INDEX `sessions_token_digest_uq` ON `sessions` (`token_digest`);
+--> statement-breakpoint
 CREATE INDEX `sessions_member_idx` ON `sessions` (`member_id`);
+--> statement-breakpoint
 
 CREATE TABLE `meal_settings` (
   `id` text PRIMARY KEY NOT NULL,
@@ -49,6 +58,7 @@ CREATE TABLE `meal_settings` (
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   UNIQUE(`family_id`, `meal_type`)
 );
+--> statement-breakpoint
 
 CREATE TABLE `dishes` (
   `id` text PRIMARY KEY NOT NULL,
@@ -72,8 +82,11 @@ CREATE TABLE `dishes` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX `dishes_family_status_idx` ON `dishes` (`family_id`, `status`);
+--> statement-breakpoint
 CREATE INDEX `dishes_family_order_idx` ON `dishes` (`family_id`, `display_order`);
+--> statement-breakpoint
 
 CREATE TABLE `dish_types` (
   `id` text PRIMARY KEY NOT NULL,
@@ -85,8 +98,11 @@ CREATE TABLE `dish_types` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX `dish_types_family_status_idx` ON `dish_types` (`family_id`, `status`);
+--> statement-breakpoint
 CREATE UNIQUE INDEX `dish_types_family_name_uq` ON `dish_types` (`family_id`, `name` COLLATE NOCASE);
+--> statement-breakpoint
 
 CREATE TABLE `dish_type_assignments` (
   `dish_id` text NOT NULL REFERENCES `dishes`(`id`),
@@ -94,8 +110,11 @@ CREATE TABLE `dish_type_assignments` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   PRIMARY KEY(`dish_id`, `dish_type_id`)
 );
+--> statement-breakpoint
 CREATE INDEX `dish_type_assignments_type_dish_idx` ON `dish_type_assignments` (`dish_type_id`, `dish_id`);
+--> statement-breakpoint
 CREATE INDEX `dish_type_assignments_dish_type_idx` ON `dish_type_assignments` (`dish_id`, `dish_type_id`);
+--> statement-breakpoint
 
 CREATE TABLE `uploads` (
   `id` text PRIMARY KEY NOT NULL,
@@ -109,8 +128,11 @@ CREATE TABLE `uploads` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE UNIQUE INDEX `uploads_relative_path_uq` ON `uploads` (`relative_path`);
+--> statement-breakpoint
 CREATE INDEX `uploads_cleanup_idx` ON `uploads` (`referenced`, `created_at`);
+--> statement-breakpoint
 
 CREATE TABLE `orders` (
   `id` text PRIMARY KEY NOT NULL,
@@ -129,8 +151,11 @@ CREATE TABLE `orders` (
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   UNIQUE(`family_id`, `order_date`, `meal_type`)
 );
+--> statement-breakpoint
 CREATE INDEX `orders_family_date_idx` ON `orders` (`family_id`, `order_date`);
+--> statement-breakpoint
 CREATE INDEX `orders_family_status_idx` ON `orders` (`family_id`, `status`);
+--> statement-breakpoint
 
 CREATE TABLE `order_items` (
   `id` text PRIMARY KEY NOT NULL,
@@ -144,7 +169,9 @@ CREATE TABLE `order_items` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX `order_items_order_idx` ON `order_items` (`order_id`);
+--> statement-breakpoint
 
 CREATE TABLE `order_status_logs` (
   `id` text PRIMARY KEY NOT NULL,
@@ -156,7 +183,9 @@ CREATE TABLE `order_status_logs` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX `order_status_logs_order_created_idx` ON `order_status_logs` (`order_id`, `created_at`);
+--> statement-breakpoint
 
 CREATE TABLE `meal_reviews` (
   `id` text PRIMARY KEY NOT NULL,
@@ -170,7 +199,9 @@ CREATE TABLE `meal_reviews` (
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   UNIQUE(`order_id`)
 );
+--> statement-breakpoint
 CREATE INDEX `meal_reviews_member_idx` ON `meal_reviews` (`member_id`);
+--> statement-breakpoint
 
 CREATE TABLE `notifications` (
   `id` text PRIMARY KEY NOT NULL,
@@ -186,8 +217,11 @@ CREATE TABLE `notifications` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE UNIQUE INDEX `notifications_dedupe_uq` ON `notifications` (`dedupe_key`);
+--> statement-breakpoint
 CREATE INDEX `notifications_recipient_read_idx` ON `notifications` (`recipient_member_id`, `read_at`);
+--> statement-breakpoint
 
 CREATE TABLE `idempotency_keys` (
   `id` text PRIMARY KEY NOT NULL,
@@ -201,7 +235,9 @@ CREATE TABLE `idempotency_keys` (
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   UNIQUE(`member_id`, `key`)
 );
+--> statement-breakpoint
 CREATE INDEX `idempotency_expiry_idx` ON `idempotency_keys` (`expires_at`);
+--> statement-breakpoint
 
 CREATE TABLE `audit_logs` (
   `id` text PRIMARY KEY NOT NULL,
@@ -215,5 +251,7 @@ CREATE TABLE `audit_logs` (
   `created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   `updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX `audit_logs_family_created_idx` ON `audit_logs` (`family_id`, `created_at`);
+--> statement-breakpoint
 CREATE INDEX `audit_logs_entity_idx` ON `audit_logs` (`entity_type`, `entity_id`);
